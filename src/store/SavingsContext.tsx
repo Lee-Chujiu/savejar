@@ -30,6 +30,7 @@ import { createId, getTodayDateString, roundMoney } from '../domain/format';
 import {
   createCelebrationSampleData,
   createSampleData,
+  localizeSampleItems,
 } from '../domain/sampleData';
 import {
   DEFAULT_WEBDAV_CONFIG,
@@ -114,7 +115,7 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
         loadWebDavConfig(),
       ]);
       if (!active) return;
-      setState(loadedData);
+      setState(localizeSampleItems(loadedData, loadedData.settings.language));
       setWebDavConfig(loadedWebDav);
       setReady(true);
     })();
@@ -265,13 +266,20 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
 
   const updateSettings = useCallback(
     (patch: Partial<AppSettings>) => {
-      commitState((prev) => ({
-        ...prev,
-        settings: {
+      commitState((prev) => {
+        const nextSettings: AppSettings = {
           ...prev.settings,
           ...patch,
-        },
-      }));
+        };
+        const nextState: SavingsDataState = {
+          ...prev,
+          settings: nextSettings,
+        };
+        if (patch.language && patch.language !== prev.settings.language) {
+          return localizeSampleItems(nextState, patch.language);
+        }
+        return nextState;
+      });
     },
     [commitState]
   );

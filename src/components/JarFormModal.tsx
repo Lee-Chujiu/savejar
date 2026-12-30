@@ -10,11 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { SavingsJar } from '../types/savings';
+import type { AppLanguage, SavingsJar } from '../types/savings';
 import {
+  getFontFamily,
   JAR_COLOR_PRESETS,
   JAR_GLYPH_PRESETS,
-  SERIF_FONT,
   type ThemePalette,
 } from '../theme/tokens';
 import {
@@ -43,27 +43,42 @@ export interface JarFormValues {
 interface JarFormModalProps {
   visible: boolean;
   palette: ThemePalette;
+  lang?: AppLanguage;
   currencySymbol: string;
   editingJar?: SavingsJar | null;
   onClose: () => void;
   onSubmit: (values: JarFormValues) => void;
 }
 
-const DEADLINE_PRESETS = [
+const DEADLINE_PRESETS_ZH = [
   { label: '1个月后', months: 1 },
   { label: '3个月后', months: 3 },
   { label: '半年后', months: 6 },
   { label: '1年后', months: 12 },
 ];
 
+const DEADLINE_PRESETS_EN = [
+  { label: '1 mo', months: 1 },
+  { label: '3 mos', months: 3 },
+  { label: '6 mos', months: 6 },
+  { label: '1 yr', months: 12 },
+];
+
+const EN_GLYPH_PRESETS = ['R', 'T', 'L', 'H', 'C', 'S', 'G', 'P', 'F', 'B', 'M', 'D', 'W', 'A', 'K', 'J'];
+
 export function JarFormModal({
   visible,
   palette,
+  lang = 'zh',
   currencySymbol,
   editingJar,
   onClose,
   onSubmit,
 }: JarFormModalProps) {
+  const isEn = lang === 'en';
+  const displayFont = getFontFamily(lang, 'display');
+  const glyphPresets = isEn ? EN_GLYPH_PRESETS : JAR_GLYPH_PRESETS;
+  const deadlinePresets = isEn ? DEADLINE_PRESETS_EN : DEADLINE_PRESETS_ZH;
   const [name, setName] = useState('');
   const [icon, setIcon] = useState(JAR_GLYPH_PRESETS[0]);
   const [color, setColor] = useState(JAR_COLOR_PRESETS[0]);
@@ -85,7 +100,7 @@ export function JarFormModal({
       setNote(editingJar.note ?? '');
     } else {
       setName('');
-      setIcon(JAR_GLYPH_PRESETS[0]);
+      setIcon(glyphPresets[0]);
       setColor(JAR_COLOR_PRESETS[0]);
       setTargetAmountText('');
       setInitialAmountText('');
@@ -154,8 +169,19 @@ export function JarFormModal({
               style={[styles.handle, { backgroundColor: palette.pen }]}
             />
           </View>
-          <Text style={[styles.title, { color: palette.text }]}>
-            {editingJar ? '改一改这只罐子' : '摆一只新的存钱罐'}
+          <Text
+            style={[
+              styles.title,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {isEn
+              ? editingJar
+                ? 'Edit jar'
+                : 'New savings jar'
+              : editingJar
+                ? '改一改这只罐子'
+                : '摆一只新的存钱罐'}
           </Text>
           <InkHair color={palette.line} seed={4} style={{ marginHorizontal: 22 }} />
 
@@ -168,19 +194,29 @@ export function JarFormModal({
                 glyph={icon}
                 color={color}
                 palette={palette}
+                lang={lang}
                 size={54}
               />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.previewName, { color: palette.text }]}>
-                  {name.trim() || '给心愿起个名字'}
+                <Text
+                  style={[
+                    styles.previewName,
+                    { color: palette.text, fontFamily: displayFont },
+                  ]}
+                >
+                  {name.trim() || (isEn ? 'Name your wish jar' : '给心愿起个名字')}
                 </Text>
                 <Text style={[styles.previewSub, { color: palette.text2 }]}>
-                  挑一个顺眼的大地色和单字印记
+                  {isEn
+                    ? 'Pick an earthy pigment and stamp letter'
+                    : '挑一个顺眼的大地色和单字印记'}
                 </Text>
               </View>
             </View>
 
-            <Text style={[styles.label, { color: palette.text2 }]}>颜料色</Text>
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              {isEn ? 'Pigment' : '颜料色'}
+            </Text>
             <View style={styles.colorRow}>
               {JAR_COLOR_PRESETS.map((c) => {
                 const selected = color === c;
@@ -201,9 +237,11 @@ export function JarFormModal({
               })}
             </View>
 
-            <Text style={[styles.label, { color: palette.text2 }]}>罐身印字</Text>
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              {isEn ? 'Stamp letter' : '罐身印字'}
+            </Text>
             <View style={styles.glyphGrid}>
-              {JAR_GLYPH_PRESETS.map((g) => {
+              {glyphPresets.map((g) => {
                 const selected = icon === g;
                 return (
                   <Pressable
@@ -217,7 +255,7 @@ export function JarFormModal({
                       kind="disc"
                       fill={selected ? color : palette.soft}
                       line={selected ? palette.text : undefined}
-                      strokeWidth={1.5}
+                      strokeWidth={1.7}
                       seed={g.charCodeAt(0)}
                       shiftX={selected ? 1.5 : 0}
                       shiftY={selected ? 1.5 : 0}
@@ -226,7 +264,7 @@ export function JarFormModal({
                     >
                       <Text
                         style={{
-                          fontFamily: SERIF_FONT,
+                          fontFamily: displayFont,
                           fontSize: 16,
                           color: selected ? palette.onCta : palette.text,
                           fontWeight: '600',
@@ -241,12 +279,12 @@ export function JarFormModal({
             </View>
 
             <Text style={[styles.label, { color: palette.text2 }]}>
-              存钱罐叫什么 *
+              {isEn ? 'Jar name *' : '存钱罐叫什么 *'}
             </Text>
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={12}
               shiftX={0}
@@ -255,19 +293,23 @@ export function JarFormModal({
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="比如：应急备用金、秋日远行、换新电脑"
+                placeholder={
+                  isEn
+                    ? 'e.g. Rainy Day Fund, Kyoto Trip, New Laptop'
+                    : '比如：应急备用金、秋日远行、换新电脑'
+                }
                 placeholderTextColor={palette.text3}
                 style={[styles.input, { color: palette.text }]}
               />
             </InkBox>
 
             <Text style={[styles.label, { color: palette.text2 }]}>
-              想攒多少 ({currencySymbol}) *
+              {isEn ? `Target amount (${currencySymbol}) *` : `想攒多少 (${currencySymbol}) *`}
             </Text>
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={15}
               shiftX={0}
@@ -277,7 +319,7 @@ export function JarFormModal({
                 value={targetAmountText}
                 onChangeText={setTargetAmountText}
                 keyboardType="decimal-pad"
-                placeholder="例如 10000"
+                placeholder={isEn ? 'e.g. 2500' : '例如 10000'}
                 placeholderTextColor={palette.text3}
                 style={[styles.input, { color: palette.text }]}
               />
@@ -286,12 +328,14 @@ export function JarFormModal({
             {!editingJar && (
               <>
                 <Text style={[styles.label, { color: palette.text2 }]}>
-                  手头已经有了多少 ({currencySymbol})（可选）
+                  {isEn
+                    ? `Starting balance (${currencySymbol}) (optional)`
+                    : `手头已经有了多少 (${currencySymbol})（可选）`}
                 </Text>
                 <InkBox
                   fill={palette.surface}
                   line={palette.pen}
-                  strokeWidth={1.2}
+                  strokeWidth={1.5}
                   radius={12}
                   seed={18}
                   shiftX={0}
@@ -301,7 +345,11 @@ export function JarFormModal({
                     value={initialAmountText}
                     onChangeText={setInitialAmountText}
                     keyboardType="decimal-pad"
-                    placeholder="填了会顺手记为第一笔「初始存入」"
+                    placeholder={
+                      isEn
+                        ? 'Recorded as your first deposit automatically'
+                        : '填了会顺手记为第一笔「初始存入」'
+                    }
                     placeholderTextColor={palette.text3}
                     style={[styles.input, { color: palette.text }]}
                   />
@@ -311,18 +359,18 @@ export function JarFormModal({
 
             <View style={styles.labelRow}>
               <Text style={[styles.label, { color: palette.text2 }]}>
-                预计什么时候攒够（可选）
+                {isEn ? 'Target date (optional)' : '预计什么时候攒够（可选）'}
               </Text>
               {targetDate ? (
                 <Pressable onPress={() => setTargetDate('')}>
                   <Text style={[styles.clearLink, { color: palette.text2 }]}>
-                    清空日期
+                    {isEn ? 'Clear' : '清空日期'}
                   </Text>
                 </Pressable>
               ) : null}
             </View>
             <View style={styles.presetRow}>
-              {DEADLINE_PRESETS.map((p) => {
+              {deadlinePresets.map((p) => {
                 const candidate = addMonthsToDateString(
                   getTodayDateString(),
                   p.months
@@ -341,7 +389,7 @@ export function JarFormModal({
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={21}
               shiftX={0}
@@ -350,19 +398,23 @@ export function JarFormModal({
               <TextInput
                 value={targetDate}
                 onChangeText={setTargetDate}
-                placeholder="YYYY-MM-DD（填好会自动算每天该放多少）"
+                placeholder={
+                  isEn
+                    ? 'YYYY-MM-DD (calculates daily saving pace)'
+                    : 'YYYY-MM-DD（填好会自动算每天该放多少）'
+                }
                 placeholderTextColor={palette.text3}
                 style={[styles.input, { color: palette.text }]}
               />
             </InkBox>
 
             <Text style={[styles.label, { color: palette.text2 }]}>
-              写一句给自己的话（可选）
+              {isEn ? 'Note to self (optional)' : '写一句给自己的话（可选）'}
             </Text>
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={25}
               shiftX={0}
@@ -371,7 +423,11 @@ export function JarFormModal({
               <TextInput
                 value={note}
                 onChangeText={setNote}
-                placeholder="比如：攒够再买，拆箱才踏实"
+                placeholder={
+                  isEn
+                    ? 'e.g. Save first, buy calmly without debt'
+                    : '比如：攒够再买，拆箱才踏实'
+                }
                 placeholderTextColor={palette.text3}
                 style={[styles.input, { color: palette.text }]}
               />
@@ -386,14 +442,22 @@ export function JarFormModal({
 
           <View style={styles.footer}>
             <InkBtn
-              label="取消"
+              label={isEn ? 'Cancel' : '取消'}
               palette={palette}
               big
               onPress={onClose}
               style={{ flex: 1 }}
             />
             <InkBtn
-              label={editingJar ? '保存修改' : '摆上桌面'}
+              label={
+                isEn
+                  ? editingJar
+                    ? 'Save changes'
+                    : 'Create jar'
+                  : editingJar
+                    ? '保存修改'
+                    : '摆上桌面'
+              }
               palette={palette}
               big
               accent
@@ -436,7 +500,6 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   title: {
-    fontFamily: SERIF_FONT,
     fontSize: 21,
     fontWeight: '600',
     textAlign: 'center',
@@ -454,7 +517,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   previewName: {
-    fontFamily: SERIF_FONT,
     fontSize: 18,
     fontWeight: '600',
   },

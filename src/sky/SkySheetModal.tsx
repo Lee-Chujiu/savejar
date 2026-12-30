@@ -12,16 +12,16 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import { getFontFamily, type AppLanguage, type ThemePalette } from '../theme/tokens';
 import { useSky } from '../store/SkyContext';
 import {
   formatDeg,
   POPULAR_CITIES,
-  SKY_LABELS,
   windLevel,
   type SkyCity,
   type SkyKind,
 } from './skyTypes';
+import { getCityDisplayName, getSkyLabel } from '../i18n/translations';
 import { searchCitiesOnline } from './openMeteo';
 import { formatFriendlyDate } from '../domain/format';
 import {
@@ -35,6 +35,7 @@ import {
 interface SkySheetModalProps {
   visible: boolean;
   palette: ThemePalette;
+  lang?: AppLanguage;
   onClose: () => void;
 }
 
@@ -93,8 +94,11 @@ function SkyTempSpan({
 export function SkySheetModal({
   visible,
   palette,
+  lang = 'zh',
   onClose,
 }: SkySheetModalProps) {
+  const isEn = lang === 'en';
+  const displayFont = getFontFamily(lang, 'display');
   const {
     city,
     forecast,
@@ -160,23 +164,38 @@ export function SkySheetModal({
 
           <View style={styles.topRow}>
             <View>
-              <Text style={[styles.cityTitle, { color: palette.text }]}>
-                {city.name} · {effectiveNow.name} {formatDeg(effectiveNow.temp)}
+              <Text
+                style={[
+                  styles.cityTitle,
+                  { color: palette.text, fontFamily: displayFont },
+                ]}
+              >
+                {getCityDisplayName(city.name, lang)} ·{' '}
+                {isEn ? getSkyLabel(effectiveNow.kind, 'en') : effectiveNow.name}{' '}
+                {formatDeg(effectiveNow.temp)}
               </Text>
               <Text style={[styles.subInfo, { color: palette.text2 }]}>
                 {effectiveNow.feels !== undefined
-                  ? `体感 ${formatDeg(effectiveNow.feels)}`
+                  ? `${isEn ? 'Feels' : '体感'} ${formatDeg(effectiveNow.feels)}`
                   : ''}
                 {effectiveNow.humid !== undefined
-                  ? ` · 湿度 ${Math.round(effectiveNow.humid)}%`
+                  ? ` · ${isEn ? 'Humidity' : '湿度'} ${Math.round(effectiveNow.humid)}%`
                   : ''}
                 {effectiveNow.wind !== undefined
-                  ? ` · ${windLevel(effectiveNow.wind)}级风`
+                  ? ` · ${isEn ? `Wind L${windLevel(effectiveNow.wind)}` : `${windLevel(effectiveNow.wind)}级风`}`
                   : ''}
               </Text>
             </View>
             <InkBtn
-              label={loading ? '刷新中…' : '刷新'}
+              label={
+                loading
+                  ? isEn
+                    ? 'Updating…'
+                    : '刷新中…'
+                  : isEn
+                    ? 'Refresh'
+                    : '刷新'
+              }
               palette={palette}
               small
               disabled={loading}
@@ -197,8 +216,8 @@ export function SkySheetModal({
             ) : null}
 
             <InkSec
-              title="未来七天"
-              right="数据来自 Open-Meteo"
+              title={isEn ? '7-Day Forecast' : '未来七天'}
+              right="Open-Meteo"
               palette={palette}
               seed={2}
               style={{ marginTop: 14, marginBottom: 8 }}
@@ -210,7 +229,9 @@ export function SkySheetModal({
                   <ActivityIndicator size="small" color={palette.cta} />
                 ) : (
                   <Text style={{ color: palette.text2, fontSize: 13 }}>
-                    点右上角刷新，或先选一座城市看看窗外
+                    {isEn
+                      ? 'Tap Refresh or pick a city below'
+                      : '点右上角刷新，或先选一座城市看看窗外'}
                   </Text>
                 )}
               </View>
@@ -219,10 +240,14 @@ export function SkySheetModal({
                 <View key={d.date}>
                   <View style={styles.dayRow}>
                     <Text style={[styles.dayDate, { color: palette.text }]}>
-                      {idx === 0 ? '今天' : formatFriendlyDate(d.date)}
+                      {idx === 0
+                        ? isEn
+                          ? 'Today'
+                          : '今天'
+                        : formatFriendlyDate(d.date, undefined, lang)}
                     </Text>
                     <Text style={[styles.dayCond, { color: palette.text2 }]}>
-                      {d.name}
+                      {isEn ? getSkyLabel(d.kind, 'en') : d.name}
                       {d.chance !== undefined && d.chance >= 20
                         ? ` ${d.chance}%`
                         : ''}
@@ -249,7 +274,7 @@ export function SkySheetModal({
             )}
 
             <InkSec
-              title="换一座城市"
+              title={isEn ? 'Switch city' : '换一座城市'}
               palette={palette}
               seed={5}
               style={{ marginTop: 22, marginBottom: 10 }}
@@ -259,7 +284,7 @@ export function SkySheetModal({
               <InkBox
                 fill={palette.surface}
                 line={palette.pen}
-                strokeWidth={1.2}
+                strokeWidth={1.5}
                 radius={12}
                 seed={12}
                 shiftX={0}
@@ -270,13 +295,17 @@ export function SkySheetModal({
                   value={query}
                   onChangeText={setQuery}
                   onSubmitEditing={() => void handleSearch()}
-                  placeholder="搜城市名，如：苏州、三亚、东京…"
+                  placeholder={
+                    isEn
+                      ? 'Search any city, e.g. Tokyo, London, Kyoto…'
+                      : '搜城市名，如：苏州、三亚、东京…'
+                  }
                   placeholderTextColor={palette.text3}
                   style={[styles.searchInput, { color: palette.text }]}
                 />
               </InkBox>
               <InkBtn
-                label={searching ? '搜…' : '搜索'}
+                label={searching ? '…' : isEn ? 'Search' : '搜索'}
                 palette={palette}
                 primary
                 small
@@ -313,7 +342,7 @@ export function SkySheetModal({
               {POPULAR_CITIES.map((c) => (
                 <InkChip
                   key={c.name}
-                  label={c.name}
+                  label={getCityDisplayName(c.name, lang)}
                   on={city.name === c.name && !override}
                   palette={palette}
                   onPress={() => void selectCity(c)}
@@ -322,21 +351,37 @@ export function SkySheetModal({
             </View>
 
             <InkSec
-              title="窗外天气试看"
-              right={override ? '当前为试看态' : '实时天气'}
+              title={isEn ? 'Preview weather' : '窗外天气试看'}
+              right={
+                override
+                  ? isEn
+                    ? 'Preview'
+                    : '当前为试看态'
+                  : isEn
+                    ? 'Live'
+                    : '实时天气'
+              }
               palette={palette}
               seed={8}
               style={{ marginTop: 22, marginBottom: 10 }}
             />
             <View style={styles.cityChips}>
               <InkChip
-                label="恢复实时"
+                label={isEn ? 'Live weather' : '恢复实时'}
                 on={override === null}
                 palette={palette}
                 onPress={() => setOverride(null)}
               />
               <InkChip
-                label={effectiveNow.night ? '切到白天' : '切到夜晚'}
+                label={
+                  effectiveNow.night
+                    ? isEn
+                      ? 'Daytime'
+                      : '切到白天'
+                    : isEn
+                      ? 'Nighttime'
+                      : '切到夜晚'
+                }
                 on={Boolean(override?.night)}
                 palette={palette}
                 onPress={() =>
@@ -349,7 +394,7 @@ export function SkySheetModal({
               {PREVIEW_KINDS.map((k) => (
                 <InkChip
                   key={k}
-                  label={SKY_LABELS[k]}
+                  label={getSkyLabel(k, lang)}
                   on={override?.kind === k}
                   palette={palette}
                   onPress={() =>
@@ -362,7 +407,7 @@ export function SkySheetModal({
 
           <View style={styles.footer}>
             <InkBtn
-              label="关上窗户"
+              label={isEn ? 'Close window' : '关上窗户'}
               palette={palette}
               primary
               big
@@ -412,7 +457,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   cityTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 20,
     fontWeight: '600',
   },
@@ -450,7 +494,6 @@ const styles = StyleSheet.create({
   dayNum: {
     width: 28,
     textAlign: 'right',
-    fontFamily: SERIF_FONT,
     fontSize: 13.5,
   },
   searchRow: {

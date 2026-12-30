@@ -179,6 +179,7 @@ export function StatsScreen() {
         <MonthlyChart
           data={overallStats.monthlyTrend}
           palette={palette}
+          lang={lang}
           currencySymbol={currencySymbol}
           hideAmounts={hideAmounts}
         />
@@ -202,7 +203,7 @@ export function StatsScreen() {
       >
         {activeJarsSorted.length === 0 ? (
           <Text style={[styles.emptyNote, { color: palette.text2 }]}>
-            桌上还没有在攒的罐子
+            {lang === 'en' ? 'No active jars yet' : '桌上还没有在攒的罐子'}
           </Text>
         ) : (
           activeJarsSorted.map((item, idx) => {
@@ -219,14 +220,19 @@ export function StatsScreen() {
                 style={idx > 0 ? { marginTop: 14 } : undefined}
               >
                 <View style={styles.distTop}>
-                  <Text style={[styles.distName, { color: palette.text }]}>
+                  <Text
+                    style={[
+                      styles.distName,
+                      { color: palette.text, fontFamily: displayFont },
+                    ]}
+                  >
                     {item.jar.name}
                   </Text>
                   <Text style={[styles.distVal, { color: palette.text2 }]}>
                     {formatMoney(item.savedAmount, currencySymbol, {
                       hidden: hideAmounts,
                     })}{' '}
-                    · 占 {share}%
+                    · {lang === 'en' ? `${share}%` : `占 ${share}%`}
                   </Text>
                 </View>
                 <InkProgressBar
@@ -243,43 +249,60 @@ export function StatsScreen() {
       </InkBox>
 
       <InkSec
-        title="攒钱印章"
-        right={`已盖 ${unlockedCount} / ${overallStats.achievements.length}`}
+        title={t.stamps}
+        right={t.stampsRight(unlockedCount, overallStats.achievements.length)}
         palette={palette}
         seed={10}
       />
       <View style={styles.badgeGrid}>
-        {overallStats.achievements.map((item, idx) => (
-          <InkBox
-            key={item.id}
-            fill={item.unlocked ? palette.wash : palette.surface}
-            line={item.unlocked ? palette.text : palette.pen}
-            strokeWidth={item.unlocked ? 1.55 : 1.1}
-            radius={14}
-            seed={idx + 20}
-            shiftX={item.unlocked ? 1.8 : 0}
-            shiftY={item.unlocked ? 2 : 0}
-            style={[styles.badgeWrap, !item.unlocked && { opacity: 0.6 }]}
-            contentStyle={styles.badgeInner}
-          >
-            <View style={styles.badgeTop}>
-              <Text style={[styles.badgeTitle, { color: palette.text }]}>
-                {item.title}
+        {overallStats.achievements.map((item, idx) => {
+          const enAch: Record<string, { title: string; desc: string }> = {
+            first_deposit: { title: 'First Drop', desc: 'Record your very first deposit' },
+            multi_jars: { title: 'Multi-Jar', desc: 'Manage 3 or more savings jars' },
+            first_goal: { title: 'Goal Reached', desc: 'Fully fund your first wish jar' },
+            streak_7: { title: '7-Day Streak', desc: 'Save for 7 consecutive days' },
+            total_1000: { title: '1K Club', desc: 'Reach 1,000 across active jars' },
+            total_10000: { title: '10K Milestone', desc: 'Reach 10,000 across active jars' },
+          };
+          const title = lang === 'en' ? (enAch[item.id]?.title ?? item.title) : item.title;
+          const desc = lang === 'en' ? (enAch[item.id]?.desc ?? item.description) : item.description;
+          return (
+            <InkBox
+              key={item.id}
+              fill={item.unlocked ? palette.wash : palette.surface}
+              line={item.unlocked ? palette.text : palette.pen}
+              strokeWidth={item.unlocked ? 1.9 : 1.25}
+              radius={14}
+              seed={idx + 20}
+              shiftX={item.unlocked ? 2 : 0}
+              shiftY={item.unlocked ? 2.2 : 0}
+              style={[styles.badgeWrap, !item.unlocked && { opacity: 0.6 }]}
+              contentStyle={styles.badgeInner}
+            >
+              <View style={styles.badgeTop}>
+                <Text
+                  style={[
+                    styles.badgeTitle,
+                    { color: palette.text, fontFamily: displayFont },
+                  ]}
+                >
+                  {title}
+                </Text>
+                <Text
+                  style={[
+                    styles.stampMark,
+                    { color: item.unlocked ? palette.cta : palette.text3 },
+                  ]}
+                >
+                  {item.unlocked ? t.stampUnlocked : t.stampLocked}
+                </Text>
+              </View>
+              <Text style={[styles.badgeDesc, { color: palette.text2 }]}>
+                {desc}
               </Text>
-              <Text
-                style={[
-                  styles.stampMark,
-                  { color: item.unlocked ? palette.cta : palette.text3 },
-                ]}
-              >
-                {item.unlocked ? '已成' : '未及'}
-              </Text>
-            </View>
-            <Text style={[styles.badgeDesc, { color: palette.text2 }]}>
-              {item.description}
-            </Text>
-          </InkBox>
-        ))}
+            </InkBox>
+          );
+        })}
       </View>
     </ScrollView>
   );

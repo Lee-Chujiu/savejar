@@ -167,3 +167,110 @@ export function createCelebrationSampleData(
     ],
   };
 }
+
+const SAMPLE_JAR_TEXT: Record<
+  string,
+  {
+    zh: { name: string; icon: string; note: string };
+    en: { name: string; icon: string; note: string };
+  }
+> = {
+  jar_emergency: {
+    zh: {
+      name: '应急备用金',
+      icon: '备',
+      note: '留出几个月的生活底气，风吹过来也不慌',
+    },
+    en: {
+      name: 'Rainy Day Fund',
+      icon: 'R',
+      note: 'A few quiet months of breathing room',
+    },
+  },
+  jar_travel: {
+    zh: {
+      name: '秋日远行',
+      icon: '旅',
+      note: '车票、小旅馆和路上想吃的那家馆子',
+    },
+    en: {
+      name: 'Kyoto Autumn Trip',
+      icon: 'K',
+      note: 'Train tickets, cozy inn, and warm ramen',
+    },
+  },
+  jar_device: {
+    zh: {
+      name: '换新电脑',
+      icon: '器',
+      note: '不透支消费，攒够了再稳稳下单',
+    },
+    en: {
+      name: 'New Laptop',
+      icon: 'L',
+      note: 'Save first, buy calmly without debt',
+    },
+  },
+  jar_camera: {
+    zh: {
+      name: '胶片相机',
+      icon: '梦',
+      note: '终于攒够了，这周末去店里试机',
+    },
+    en: {
+      name: 'Film Camera',
+      icon: 'F',
+      note: 'Fully funded — picking it up this weekend',
+    },
+  },
+};
+
+const SAMPLE_NOTE_PAIRS: [string, string][] = [
+  ['初始存入', 'Starting balance'],
+  ['工资结余', 'Paycheck leftover'],
+  ['奖金分出来的一份', 'Bonus slice'],
+  ['省下外食与奶茶', 'Skipped takeout & coffee'],
+  ['闲置出手回血', 'Sold old gear'],
+  ['日常零钱转入', 'Spare change'],
+  ['前两个月结余', 'Saved over two months'],
+  ['补齐最后一块拼图', 'Final piece!'],
+  ['省下奶茶', 'Skipped coffee'],
+  ['日常零钱', 'Spare change'],
+  ['兼职回血', 'Side gig'],
+  ['闲置出手', 'Sold unused item'],
+  ['转入定存', 'Fixed deposit'],
+];
+
+/** 切换语言时，无损翻译内置示例罐与示例备注（绝不丢失用户存取余额与自定义罐子） */
+export function localizeSampleItems(
+  state: SavingsDataState,
+  targetLang: AppLanguage
+): SavingsDataState {
+  const fromLang: AppLanguage = targetLang === 'en' ? 'zh' : 'en';
+  const noteMap = new Map<string, string>();
+  for (const [zh, en] of SAMPLE_NOTE_PAIRS) {
+    noteMap.set(fromLang === 'zh' ? zh : en, targetLang === 'en' ? en : zh);
+  }
+
+  return {
+    ...state,
+    jars: state.jars.map((jar) => {
+      const preset = SAMPLE_JAR_TEXT[jar.id];
+      if (!preset) return jar;
+      const from = preset[fromLang];
+      const to = preset[targetLang];
+      const isDefaultName = jar.name === from.name || jar.name === '换新数码装备' || jar.name === '秋日旅行基金';
+      return {
+        ...jar,
+        name: isDefaultName ? to.name : jar.name,
+        icon: jar.icon === from.icon || ['🛡️', '✈️', '💻', '🎯'].includes(jar.icon) ? to.icon : jar.icon,
+        note: !jar.note || jar.note === from.note || jar.note.includes('生活开销') || jar.note.includes('美食预算') || jar.note.includes('攒够再下单') ? to.note : jar.note,
+      };
+    }),
+    entries: state.entries.map((entry) => {
+      if (!entry.note) return entry;
+      const mapped = noteMap.get(entry.note);
+      return mapped ? { ...entry, note: mapped } : entry;
+    }),
+  };
+}

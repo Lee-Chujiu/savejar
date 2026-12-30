@@ -328,6 +328,7 @@ export function JarsScreen({
       <SkySheetModal
         visible={skySheetOpen}
         palette={palette}
+        lang={lang}
         onClose={() => setSkySheetOpen(false)}
       />
     </View>

@@ -200,16 +200,6 @@ function MainApp() {
       language: nextLang,
       currencySymbol: nextLang === 'en' ? '$' : '¥',
     });
-    // 如果当前仍是示例罐子，同步切成对应语言的示例文案，观感更统一
-    const isDefaultDemo = state.jars.every((j) =>
-      ['jar_emergency', 'jar_travel', 'jar_device', 'jar_camera'].includes(j.id)
-    );
-    if (isDefaultDemo && state.jars.length > 0) {
-      const hasCam = state.jars.some((j) => j.id === 'jar_camera');
-      setTimeout(() => {
-        loadScenario(hasCam ? 'celebrate' : 'demo');
-      }, 0);
-    }
     showToast(
       nextLang === 'en'
         ? 'English Edition · Source Serif 4 + Plus Jakarta Sans'
@@ -335,6 +325,7 @@ function MainApp() {
       <JarFormModal
         visible={jarFormVisible}
         palette={palette}
+        lang={lang}
         currencySymbol={state.settings.currencySymbol}
         editingJar={editingJar}
         onClose={() => setJarFormVisible(false)}
@@ -372,6 +363,7 @@ function MainApp() {
       <EntryModal
         visible={entryModalVisible}
         palette={palette}
+        lang={lang}
         currencySymbol={state.settings.currencySymbol}
         jarSummaries={jarSummaries}
         initialJarId={entryJarId}

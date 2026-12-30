@@ -1,13 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { MonthlyBucket } from '../types/savings';
-import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import type { AppLanguage, MonthlyBucket } from '../types/savings';
+import { getFontFamily, type ThemePalette } from '../theme/tokens';
 import { formatMoney } from '../domain/format';
 import { InkBox, InkHair } from '../ink/InkPrimitives';
+
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 interface MonthlyChartProps {
   data: MonthlyBucket[];
   palette: ThemePalette;
+  lang?: AppLanguage;
   currencySymbol: string;
   hideAmounts: boolean;
 }
@@ -15,6 +18,7 @@ interface MonthlyChartProps {
 export function MonthlyChart({
   data,
   palette,
+  lang = 'zh',
   currencySymbol,
   hideAmounts,
 }: MonthlyChartProps) {
@@ -74,14 +78,21 @@ export function MonthlyChart({
       <InkHair color={palette.pen} seed={11} style={{ marginVertical: 4 }} />
 
       <View style={styles.labelRow}>
-        {data.map((bucket) => (
-          <Text
-            key={bucket.monthKey}
-            style={[styles.monthLabel, { color: palette.text2 }]}
-          >
-            {bucket.label}
-          </Text>
-        ))}
+        {data.map((bucket) => {
+          const monIdx = Number(bucket.monthKey.slice(5, 7)) - 1;
+          const label =
+            lang === 'en' && monIdx >= 0 && monIdx < 12
+              ? EN_MONTHS[monIdx]
+              : bucket.label;
+          return (
+            <Text
+              key={bucket.monthKey}
+              style={[styles.monthLabel, { color: palette.text2 }]}
+            >
+              {label}
+            </Text>
+          );
+        })}
       </View>
     </View>
   );
@@ -100,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   valueLabel: {
-    fontFamily: SERIF_FONT,
+    fontFamily: getFontFamily('en', 'display'),
     fontSize: 11,
     marginBottom: 8,
   },

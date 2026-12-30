@@ -179,18 +179,23 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
 
       {grouped.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={[styles.emptyTitle, { color: palette.text }]}>
-            这一页还是空的
+          <Text
+            style={[
+              styles.emptyTitle,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {t.ledgerEmpty}
           </Text>
           <Text style={[styles.emptySub, { color: palette.text2 }]}>
-            换个条件找找，或者顺手记一笔新的攒钱。
+            {t.ledgerEmptySub}
           </Text>
         </View>
       ) : (
         grouped.map((group, gIdx) => (
           <View key={group.date}>
             <InkSec
-              title={`${formatFriendlyDate(group.date)} · ${group.date}`}
+              title={`${formatFriendlyDate(group.date, undefined, lang)} · ${group.date}`}
               right={formatMoney(group.net, currencySymbol, {
                 hidden: hideAmounts,
                 signed: true,
@@ -206,26 +211,42 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
                 <View key={entry.id}>
                   <View style={styles.row}>
                     <InkGlyphDisc
-                      glyph={jar?.icon ?? '罐'}
+                      glyph={jar?.icon ?? (lang === 'en' ? 'J' : '罐')}
                       color={jar?.color ?? palette.sage}
                       palette={palette}
+                      lang={lang}
                       size={36}
                     />
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowTitle, { color: palette.text }]}>
-                        {jar?.name ?? '存钱罐'}
+                      <Text
+                        style={[
+                          styles.rowTitle,
+                          { color: palette.text, fontFamily: displayFont },
+                        ]}
+                      >
+                        {jar?.name ?? (lang === 'en' ? 'Jar' : '存钱罐')}
                       </Text>
                       <Text
                         style={[styles.rowSub, { color: palette.text2 }]}
                         numberOfLines={1}
                       >
-                        {entry.note || (isDeposit ? '存入一笔' : '取出一笔')}
+                        {entry.note ||
+                          (isDeposit
+                            ? lang === 'en'
+                              ? 'Deposit'
+                              : '存入一笔'
+                            : lang === 'en'
+                              ? 'Withdrawal'
+                              : '取出一笔')}
                       </Text>
                     </View>
                     <Text
                       style={[
                         styles.rowAmount,
-                        { color: isDeposit ? palette.sage : palette.danger },
+                        {
+                          color: isDeposit ? palette.sage : palette.danger,
+                          fontFamily: displayFont,
+                        },
                       ]}
                     >
                       {formatMoney(
@@ -259,15 +280,20 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
       <ConfirmModal
         visible={Boolean(deletingId)}
         palette={palette}
-        title="抹掉这笔记录？"
-        message="删掉之后，对应存钱罐的余额和统计都会自动重新算好。"
-        confirmLabel="删掉"
+        title={lang === 'en' ? 'Remove this entry?' : '抹掉这笔记录？'}
+        message={
+          lang === 'en'
+            ? 'Your jar balance and stats will recalculate automatically.'
+            : '删掉之后，对应存钱罐的余额和统计都会自动重新算好。'
+        }
+        confirmLabel={lang === 'en' ? 'Delete' : '删掉'}
+        cancelLabel={lang === 'en' ? 'Cancel' : '再想想'}
         destructive
         onCancel={() => setDeletingId(null)}
         onConfirm={() => {
           if (deletingId) {
             deleteEntry(deletingId);
-            onToast('已抹掉这笔记录', 'info');
+            onToast(lang === 'en' ? 'Entry removed' : '已抹掉这笔记录', 'info');
           }
           setDeletingId(null);
         }}

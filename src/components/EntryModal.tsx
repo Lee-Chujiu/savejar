@@ -11,10 +11,10 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import type { EntryType, JarSummary } from '../types/savings';
+import type { AppLanguage, EntryType, JarSummary } from '../types/savings';
 import {
   DEPOSIT_NOTE_PRESETS,
-  SERIF_FONT,
+  getFontFamily,
   WITHDRAW_NOTE_PRESETS,
   type ThemePalette,
 } from '../theme/tokens';
@@ -43,6 +43,7 @@ export interface EntryFormValues {
 interface EntryModalProps {
   visible: boolean;
   palette: ThemePalette;
+  lang?: AppLanguage;
   currencySymbol: string;
   jarSummaries: JarSummary[];
   initialJarId?: string;
@@ -52,10 +53,13 @@ interface EntryModalProps {
 }
 
 const QUICK_AMOUNTS = [50, 100, 200, 500, 1000];
+const EN_DEPOSIT_NOTES = ['Paycheck', 'Skipped coffee', 'Spare change', 'Side gig', 'Sold item', 'Transfer'];
+const EN_WITHDRAW_NOTES = ['Goal reached', 'Short-term use', 'Emergency', 'Moved to jar'];
 
 export function EntryModal({
   visible,
   palette,
+  lang = 'zh',
   currencySymbol,
   jarSummaries,
   initialJarId,
@@ -63,6 +67,8 @@ export function EntryModal({
   onClose,
   onSubmit,
 }: EntryModalProps) {
+  const isEn = lang === 'en';
+  const displayFont = getFontFamily(lang, 'display');
   const activeJars = jarSummaries.filter((s) => s.jar.status === 'active');
   const selectableJars = activeJars.length > 0 ? activeJars : jarSummaries;
 
@@ -127,7 +133,13 @@ export function EntryModal({
   };
 
   const isDeposit = type === 'deposit';
-  const notePresets = isDeposit ? DEPOSIT_NOTE_PRESETS : WITHDRAW_NOTE_PRESETS;
+  const notePresets = isEn
+    ? isDeposit
+      ? EN_DEPOSIT_NOTES
+      : EN_WITHDRAW_NOTES
+    : isDeposit
+      ? DEPOSIT_NOTE_PRESETS
+      : WITHDRAW_NOTE_PRESETS;
 
   return (
     <Modal
@@ -151,8 +163,19 @@ export function EntryModal({
               style={[styles.handle, { backgroundColor: palette.pen }]}
             />
           </View>
-          <Text style={[styles.title, { color: palette.text }]}>
-            {isDeposit ? '往罐里存一笔' : '从罐里取一笔'}
+          <Text
+            style={[
+              styles.title,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {isEn
+              ? isDeposit
+                ? 'Drop into a jar'
+                : 'Withdraw from a jar'
+              : isDeposit
+                ? '往罐里存一笔'
+                : '从罐里取一笔'}
           </Text>
           <InkHair color={palette.line} seed={8} style={{ marginHorizontal: 22 }} />
 
@@ -162,13 +185,13 @@ export function EntryModal({
           >
             <View style={styles.modeRow}>
               <InkChip
-                label="存入攒钱"
+                label={isEn ? 'Deposit' : '存入攒钱'}
                 on={isDeposit}
                 palette={palette}
                 onPress={() => setType('deposit')}
               />
               <InkChip
-                label="取出使用"
+                label={isEn ? 'Withdraw' : '取出使用'}
                 on={!isDeposit}
                 palette={palette}
                 onPress={() => setType('withdraw')}
@@ -176,7 +199,7 @@ export function EntryModal({
             </View>
 
             <Text style={[styles.label, { color: palette.text2 }]}>
-              哪一只罐子
+              {isEn ? 'Choose jar' : '哪一只罐子'}
             </Text>
             <ScrollView
               horizontal
@@ -196,11 +219,11 @@ export function EntryModal({
 
             <View style={styles.amountHeaderRow}>
               <Text style={[styles.label, { color: palette.text2 }]}>
-                金额 ({currencySymbol})
+                {isEn ? `Amount (${currencySymbol})` : `金额 (${currencySymbol})`}
               </Text>
               {currentJarSummary && (
                 <Text style={[styles.balanceHint, { color: palette.text2 }]}>
-                  罐里已有{' '}
+                  {isEn ? 'Saved ' : '罐里已有 '}
                   {formatMoney(currentJarSummary.savedAmount, currencySymbol)}
                 </Text>
               )}
@@ -208,7 +231,7 @@ export function EntryModal({
             <InkBox
               fill={palette.surface}
               line={palette.text}
-              strokeWidth={1.5}
+              strokeWidth={1.85}
               radius={14}
               seed={14}
               shiftX={1.5}
@@ -222,7 +245,10 @@ export function EntryModal({
                 placeholderTextColor={palette.text3}
                 style={[
                   styles.amountInput,
-                  { color: isDeposit ? palette.cta : palette.danger },
+                  {
+                    color: isDeposit ? palette.cta : palette.danger,
+                    fontFamily: displayFont,
+                  },
                 ]}
               />
             </InkBox>
@@ -269,7 +295,9 @@ export function EntryModal({
                       <Text
                         style={[styles.quickChipText, { color: palette.text }]}
                       >
-                        刚好凑满 ({currentJarSummary.remainingAmount})
+                        {isEn
+                          ? `Fill remaining (${currentJarSummary.remainingAmount})`
+                          : `刚好凑满 (${currentJarSummary.remainingAmount})`}
                       </Text>
                     </InkBox>
                   </Pressable>
@@ -277,7 +305,9 @@ export function EntryModal({
             </View>
 
             <View style={styles.dateHeaderRow}>
-              <Text style={[styles.label, { color: palette.text2 }]}>日期</Text>
+              <Text style={[styles.label, { color: palette.text2 }]}>
+                {isEn ? 'Date' : '日期'}
+              </Text>
               <View style={styles.dateQuickBtns}>
                 <Pressable onPress={() => setDate(getTodayDateString())}>
                   <Text
@@ -291,7 +321,7 @@ export function EntryModal({
                       },
                     ]}
                   >
-                    今天
+                    {isEn ? 'Today' : '今天'}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -310,7 +340,7 @@ export function EntryModal({
                       },
                     ]}
                   >
-                    昨天
+                    {isEn ? 'Yesterday' : '昨天'}
                   </Text>
                 </Pressable>
               </View>
@@ -318,7 +348,7 @@ export function EntryModal({
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={22}
               shiftX={0}
@@ -334,7 +364,7 @@ export function EntryModal({
             </InkBox>
 
             <Text style={[styles.label, { color: palette.text2 }]}>
-              顺手记一句（可选）
+              {isEn ? 'Note (optional)' : '顺手记一句（可选）'}
             </Text>
             <View style={styles.quickRow}>
               {notePresets.map((tag) => (
@@ -350,7 +380,7 @@ export function EntryModal({
             <InkBox
               fill={palette.surface}
               line={palette.pen}
-              strokeWidth={1.2}
+              strokeWidth={1.5}
               radius={12}
               seed={28}
               shiftX={0}
@@ -360,7 +390,11 @@ export function EntryModal({
               <TextInput
                 value={note}
                 onChangeText={setNote}
-                placeholder="比如：省下外卖、工资结余..."
+                placeholder={
+                  isEn
+                    ? 'e.g. Skipped coffee, paycheck leftover...'
+                    : '比如：省下外卖、工资结余...'
+                }
                 placeholderTextColor={palette.text3}
                 style={[styles.input, { color: palette.text }]}
               />
@@ -375,14 +409,22 @@ export function EntryModal({
 
           <View style={styles.footer}>
             <InkBtn
-              label="取消"
+              label={isEn ? 'Cancel' : '取消'}
               palette={palette}
               big
               onPress={onClose}
               style={{ flex: 1 }}
             />
             <InkBtn
-              label={isDeposit ? '放进罐里' : '确认取出'}
+              label={
+                isEn
+                  ? isDeposit
+                    ? 'Drop in'
+                    : 'Withdraw'
+                  : isDeposit
+                    ? '放进罐里'
+                    : '确认取出'
+              }
               palette={palette}
               big
               accent={isDeposit}
@@ -426,7 +468,6 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   title: {
-    fontFamily: SERIF_FONT,
     fontSize: 21,
     fontWeight: '600',
     textAlign: 'center',
@@ -462,7 +503,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   amountInput: {
-    fontFamily: SERIF_FONT,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 28,

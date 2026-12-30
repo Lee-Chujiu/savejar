@@ -69,13 +69,23 @@ export function addMonthsToDateString(dateStr: string, months: number): string {
   return getTodayDateString(d);
 }
 
-export function formatFriendlyDate(dateStr: string, todayStr = getTodayDateString()): string {
-  if (dateStr === todayStr) return '今天';
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatFriendlyDate(
+  dateStr: string,
+  todayStr = getTodayDateString(),
+  lang: 'zh' | 'en' = 'zh'
+): string {
+  if (dateStr === todayStr) return lang === 'en' ? 'Today' : '今天';
   const diff = diffCalendarDays(dateStr, todayStr);
-  if (diff === 1) return '昨天';
-  if (diff === 2) return '前天';
+  if (diff === 1) return lang === 'en' ? 'Yesterday' : '昨天';
+  if (diff === 2 && lang === 'zh') return '前天';
   const [y, m, d] = dateStr.split('-');
   const currentYear = todayStr.slice(0, 4);
+  if (lang === 'en') {
+    const mon = EN_MONTHS[Math.max(0, Math.min(11, Number(m) - 1))];
+    return y === currentYear ? `${mon} ${Number(d)}` : `${mon} ${Number(d)}, ${y}`;
+  }
   if (y === currentYear) {
     return `${Number(m)}月${Number(d)}日`;
   }

@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { EntryType, SavingsJar } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
 import { formatFriendlyDate, formatMoney } from '../domain/format';
-import { GAP, SERIF_FONT } from '../theme/tokens';
+import { GAP, getFontFamily } from '../theme/tokens';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { hashSeed } from '../ink/inkPath';
 import {
@@ -73,7 +73,9 @@ export function JarDetailScreen({
   }
 
   const { jar } = summary;
-  const { currencySymbol, hideAmounts } = state.settings;
+  const { currencySymbol, hideAmounts, language: lang } = state.settings;
+  const isEn = lang === 'en';
+  const displayFont = getFontFamily(lang, 'display');
   const pigment = jar.color || palette.sage;
   const seed = hashSeed(jar.id);
 
@@ -82,8 +84,13 @@ export function JarDetailScreen({
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.headerBack} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color={palette.text} />
-          <Text style={[styles.headerBackText, { color: palette.text }]}>
-            攒罐
+          <Text
+            style={[
+              styles.headerBackText,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {isEn ? 'Jars' : '攒罐'}
           </Text>
         </Pressable>
 
@@ -180,10 +187,16 @@ export function JarDetailScreen({
               glyph={jar.icon}
               color={pigment}
               palette={palette}
+              lang={lang}
               size={52}
             />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.jarTitle, { color: palette.text }]}>
+              <Text
+                style={[
+                  styles.jarTitle,
+                  { color: palette.text, fontFamily: displayFont },
+                ]}
+              >
                 {jar.name}
               </Text>
               {jar.note ? (
@@ -197,9 +210,14 @@ export function JarDetailScreen({
           <View style={styles.heroNumbers}>
             <View>
               <Text style={[styles.smallLabel, { color: palette.text2 }]}>
-                罐里已有
+                {isEn ? 'Saved' : '罐里已有'}
               </Text>
-              <Text style={[styles.hugeAmount, { color: palette.text }]}>
+              <Text
+                style={[
+                  styles.hugeAmount,
+                  { color: palette.text, fontFamily: displayFont },
+                ]}
+              >
                 {formatMoney(summary.savedAmount, currencySymbol, {
                   hidden: hideAmounts,
                 })}
@@ -207,9 +225,14 @@ export function JarDetailScreen({
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[styles.smallLabel, { color: palette.text2 }]}>
-                目标
+                {isEn ? 'Goal' : '目标'}
               </Text>
-              <Text style={[styles.targetVal, { color: palette.text2 }]}>
+              <Text
+                style={[
+                  styles.targetVal,
+                  { color: palette.text2, fontFamily: displayFont },
+                ]}
+              >
                 {formatMoney(jar.targetAmount, currencySymbol, {
                   hidden: hideAmounts,
                 })}
@@ -227,12 +250,16 @@ export function JarDetailScreen({
 
           <View style={styles.progressMeta}>
             <Text style={[styles.progressMetaText, { color: pigment }]}>
-              完成 {summary.progressPercent}%
+              {isEn ? `${summary.progressPercent}% funded` : `完成 ${summary.progressPercent}%`}
             </Text>
             <Text style={[styles.progressMetaText, { color: palette.text2 }]}>
               {summary.isCompleted
-                ? '目标已经攒够啦'
-                : `还差 ${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })}`}
+                ? isEn
+                  ? 'Goal reached'
+                  : '目标已经攒够啦'
+                : isEn
+                  ? `${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })} to go`
+                  : `还差 ${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })}`}
             </Text>
           </View>
         </InkBox>
@@ -241,7 +268,7 @@ export function JarDetailScreen({
           <InkBox
             fill={palette.tape}
             line={palette.text}
-            strokeWidth={1.4}
+            strokeWidth={1.7}
             radius={15}
             seed={seed + 10}
             shiftX={1.5}
@@ -249,11 +276,18 @@ export function JarDetailScreen({
             style={{ marginTop: 14 }}
             contentStyle={styles.noteBanner}
           >
-            <Text style={[styles.bannerTitle, { color: palette.text }]}>
-              「{jar.name}」已经攒满啦
+            <Text
+              style={[
+                styles.bannerTitle,
+                { color: palette.text, fontFamily: displayFont },
+              ]}
+            >
+              {isEn ? `"${jar.name}" is fully funded` : `「${jar.name}」已经攒满啦`}
             </Text>
             <Text style={[styles.bannerSub, { color: palette.text2 }]}>
-              去把心愿兑现吧，或者点右上角把它收进抽屉留作纪念。
+              {isEn
+                ? 'Enjoy your wish whenever you are ready, or tuck this jar away in the archive.'
+                : '去把心愿兑现吧，或者点右上角把它收进抽屉留作纪念。'}
             </Text>
           </InkBox>
         ) : jar.targetDate ? (
@@ -268,44 +302,61 @@ export function JarDetailScreen({
           >
             <View style={styles.pacingHeader}>
               <Text style={[styles.pacingTitle, { color: palette.text }]}>
-                按自己的节奏来
+                {isEn ? 'Suggested pace' : '按自己的节奏来'}
               </Text>
               <Text style={[styles.deadlineText, { color: palette.text2 }]}>
-                预计 {jar.targetDate}
+                {isEn ? `Target ${jar.targetDate}` : `预计 ${jar.targetDate}`}
               </Text>
             </View>
             {summary.isOverdue ? (
               <Text style={[styles.overdueText, { color: palette.text2 }]}>
-                过了原先写下的日期也没关系，点右上角改个新日期，接着慢慢攒。
+                {isEn
+                  ? 'Past your original target date — no pressure, adjust the date anytime.'
+                  : '过了原先写下的日期也没关系，点右上角改个新日期，接着慢慢攒。'}
               </Text>
             ) : (
               <View style={styles.pacingGrid}>
                 <View style={styles.pacingCell}>
-                  <Text style={[styles.pacingVal, { color: palette.text }]}>
-                    {summary.daysRemaining} 天
+                  <Text
+                    style={[
+                      styles.pacingVal,
+                      { color: palette.text, fontFamily: displayFont },
+                    ]}
+                  >
+                    {summary.daysRemaining} {isEn ? 'd' : '天'}
                   </Text>
                   <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
-                    还剩
+                    {isEn ? 'Left' : '还剩'}
                   </Text>
                 </View>
                 <View style={styles.pacingCell}>
-                  <Text style={[styles.pacingVal, { color: palette.cta }]}>
+                  <Text
+                    style={[
+                      styles.pacingVal,
+                      { color: palette.cta, fontFamily: displayFont },
+                    ]}
+                  >
                     {formatMoney(summary.dailyNeeded ?? 0, currencySymbol, {
                       hidden: hideAmounts,
                     })}
                   </Text>
                   <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
-                    每天约放
+                    {isEn ? 'Per day' : '每天约放'}
                   </Text>
                 </View>
                 <View style={styles.pacingCell}>
-                  <Text style={[styles.pacingVal, { color: palette.text }]}>
+                  <Text
+                    style={[
+                      styles.pacingVal,
+                      { color: palette.text, fontFamily: displayFont },
+                    ]}
+                  >
                     {formatMoney(summary.monthlyNeeded ?? 0, currencySymbol, {
                       hidden: hideAmounts,
                     })}
                   </Text>
                   <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
-                    每月约放
+                    {isEn ? 'Per month' : '每月约放'}
                   </Text>
                 </View>
               </View>
@@ -315,7 +366,7 @@ export function JarDetailScreen({
 
         <View style={styles.actionRow}>
           <InkBtn
-            label="往里存一笔"
+            label={isEn ? 'Drop in' : '往里存一笔'}
             palette={palette}
             accent
             big
@@ -323,7 +374,7 @@ export function JarDetailScreen({
             style={{ flex: 1.3 }}
           />
           <InkBtn
-            label="取出一笔"
+            label={isEn ? 'Withdraw' : '取出一笔'}
             palette={palette}
             big
             onPress={() => onOpenEntry(jar.id, 'withdraw')}
@@ -332,15 +383,17 @@ export function JarDetailScreen({
         </View>
 
         <InkSec
-          title="这只罐子的账"
-          right={`共 ${jarEntries.length} 笔`}
+          title={isEn ? 'Jar ledger' : '这只罐子的账'}
+          right={isEn ? `${jarEntries.length} entries` : `共 ${jarEntries.length} 笔`}
           palette={palette}
           seed={seed + 5}
         />
 
         {jarEntries.length === 0 ? (
           <Text style={[styles.emptyHistory, { color: palette.text2 }]}>
-            还没往里放过钱，点上面「往里存一笔」听个响吧。
+            {isEn
+              ? 'No entries yet — tap "Drop in" above to start.'
+              : '还没往里放过钱，点上面「往里存一笔」听个响吧。'}
           </Text>
         ) : (
           jarEntries.map((entry, idx) => {
@@ -350,16 +403,26 @@ export function JarDetailScreen({
                 <View style={styles.entryRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.entryNote, { color: palette.text }]}>
-                      {entry.note || (isDeposit ? '存入一笔' : '取出一笔')}
+                      {entry.note ||
+                        (isDeposit
+                          ? isEn
+                            ? 'Deposit'
+                            : '存入一笔'
+                          : isEn
+                            ? 'Withdrawal'
+                            : '取出一笔')}
                     </Text>
                     <Text style={[styles.entryDate, { color: palette.text2 }]}>
-                      {formatFriendlyDate(entry.date)} · {entry.date}
+                      {formatFriendlyDate(entry.date, undefined, lang)} · {entry.date}
                     </Text>
                   </View>
                   <Text
                     style={[
                       styles.entryAmount,
-                      { color: isDeposit ? palette.sage : palette.danger },
+                      {
+                        color: isDeposit ? palette.sage : palette.danger,
+                        fontFamily: displayFont,
+                      },
                     ]}
                   >
                     {formatMoney(
@@ -442,7 +505,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   headerBackText: {
-    fontFamily: SERIF_FONT,
     fontSize: 17,
     fontWeight: '600',
   },
@@ -471,7 +533,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   jarTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 22,
     fontWeight: '600',
   },
@@ -491,13 +552,11 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   hugeAmount: {
-    fontFamily: SERIF_FONT,
     fontSize: 32,
     fontWeight: '600',
     letterSpacing: -0.6,
   },
   targetVal: {
-    fontFamily: SERIF_FONT,
     fontSize: 16,
   },
   progressMeta: {
@@ -513,7 +572,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   bannerTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 4,
@@ -551,7 +609,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pacingVal: {
-    fontFamily: SERIF_FONT,
     fontSize: 17,
     fontWeight: '600',
     marginBottom: 2,
@@ -584,7 +641,6 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   entryAmount: {
-    fontFamily: SERIF_FONT,
     fontSize: 17,
     fontWeight: '600',
   },
@@ -595,7 +651,6 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   notFoundText: {
-    fontFamily: SERIF_FONT,
     fontSize: 16,
   },
 });
