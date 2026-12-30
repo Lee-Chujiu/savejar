@@ -49,7 +49,9 @@ export interface PreviewStudioProps {
   onSetSkyOverride: (override: SkyOverride | null) => void;
   onTriggerCoinBurst: () => void;
   onLoadScenario: (scenario: 'demo' | 'celebrate' | 'empty') => void;
-  onJumpScreen: (screen: 'jars' | 'detail' | 'ledger' | 'stats' | 'settings') => void;
+  onJumpScreen: (
+    screen: 'jars' | 'detail' | 'ledger' | 'stats' | 'settings'
+  ) => void;
   children: React.ReactNode;
 }
 
@@ -68,6 +70,7 @@ export function PreviewStudio({
 }: PreviewStudioProps) {
   const { width: winW, height: winH } = useWindowDimensions();
   const [device, setDevice] = useState<DevicePreset>('standard');
+  const [compactPanelOpen, setCompactPanelOpen] = useState(false);
   const [clock, setClock] = useState('09:41');
 
   useEffect(() => {
@@ -83,12 +86,208 @@ export function PreviewStudio({
     return () => clearInterval(t);
   }, []);
 
-  if (Platform.OS !== 'web' || winW < 820) {
+  // 原生 Android / iOS 真机直接全屏展示 App
+  if (Platform.OS !== 'web') {
     return <View style={styles.plainFull}>{children}</View>;
   }
 
   const preset = DEVICES.find((d) => d.key === device) ?? DEVICES[0];
   const deskBg = palette.isDark ? '#141311' : '#EFECE4';
+  const isWideDesktop = winW >= 880;
+
+  const controlsBody = (
+    <InkBox
+      fill={palette.bg}
+      line={palette.text}
+      strokeWidth={1.6}
+      radius={20}
+      seed={42}
+      shiftX={2.5}
+      shiftY={3}
+      contentStyle={styles.panelCard}
+    >
+      <Text style={[styles.panelKicker, { color: palette.text2 }]}>
+        SAVEJAR · LIVE PREVIEW STUDIO
+      </Text>
+      <Text style={[styles.panelTitle, { color: palette.text }]}>
+        攒罐桌面预览台
+      </Text>
+      <Text style={[styles.panelDesc, { color: palette.text2 }]}>
+        直接在这里试玩手绘动态效果与实时天气窗。点窗子还能看 7 天预报和搜任意城市。
+      </Text>
+
+      <InkHair color={palette.line} seed={3} style={{ marginVertical: 12 }} />
+
+      <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+        窗外天气即时试玩（动态效果）
+      </Text>
+      <View style={styles.chipRow}>
+        <InkChip
+          label="真实城市天气"
+          on={skyOverride === null}
+          palette={palette}
+          onPress={() => {
+            onJumpScreen('jars');
+            onSetSkyOverride(null);
+          }}
+        />
+        <InkChip
+          label={skyIsNight ? '🌙 夜晚' : '☀️ 白天'}
+          on={Boolean(skyOverride?.night)}
+          palette={palette}
+          onPress={() => {
+            onJumpScreen('jars');
+            onSetSkyOverride({
+              kind: skyOverride?.kind ?? 'sun',
+              night: !skyIsNight,
+            });
+          }}
+        />
+        {WEATHER_PREVIEW_LIST.map((k) => (
+          <InkChip
+            key={k}
+            label={SKY_LABELS[k]}
+            on={skyOverride?.kind === k}
+            palette={palette}
+            onPress={() => {
+              onJumpScreen('jars');
+              onSetSkyOverride({
+                kind: k,
+                night: skyOverride?.night ?? false,
+              });
+            }}
+          />
+        ))}
+      </View>
+
+      <View style={{ marginTop: 10 }}>
+        <InkBtn
+          label="丢一把手绘金币（试看投币动效）"
+          palette={palette}
+          accent
+          small
+          onPress={() => {
+            onJumpScreen('jars');
+            setCompactPanelOpen(false);
+            onTriggerCoinBurst();
+          }}
+        />
+      </View>
+
+      <InkHair color={palette.line} seed={6} style={{ marginVertical: 14 }} />
+
+      <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+        纸面主题 & 机型尺寸
+      </Text>
+      <View style={styles.chipRow}>
+        <InkChip
+          label="浅色纸面"
+          on={!palette.isDark || themeMode === 'light'}
+          palette={palette}
+          onPress={() => onSelectTheme('light')}
+        />
+        <InkChip
+          label="暖黑纸面"
+          on={palette.isDark || themeMode === 'dark'}
+          palette={palette}
+          onPress={() => onSelectTheme('dark')}
+        />
+        {DEVICES.map((d) => (
+          <InkChip
+            key={d.key}
+            label={d.label}
+            on={device === d.key}
+            palette={palette}
+            onPress={() => setDevice(d.key)}
+          />
+        ))}
+      </View>
+
+      <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+        一键切换演示场景
+      </Text>
+      <View style={styles.scenarioCol}>
+        <InkBtn
+          label="日常攒钱（3 只示例罐子）"
+          palette={palette}
+          small
+          onPress={() => {
+            onLoadScenario('demo');
+            setCompactPanelOpen(false);
+          }}
+        />
+        <InkBtn
+          label="刚攒满一只罐子（庆祝态）"
+          palette={palette}
+          small
+          onPress={() => {
+            onLoadScenario('celebrate');
+            setCompactPanelOpen(false);
+          }}
+        />
+        <InkBtn
+          label="全新安装的空状态"
+          palette={palette}
+          small
+          onPress={() => {
+            onLoadScenario('empty');
+            setCompactPanelOpen(false);
+          }}
+        />
+      </View>
+
+      <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+        快捷直达页面
+      </Text>
+      <View style={styles.chipRow}>
+        {(
+          [
+            ['jars', '攒罐首页'],
+            ['detail', '罐子详情'],
+            ['ledger', '明细'],
+            ['stats', '光景统计'],
+            ['settings', '设置与备份'],
+          ] as const
+        ).map(([key, label]) => (
+          <InkChip
+            key={key}
+            label={label}
+            on={activeScreen === key}
+            palette={palette}
+            onPress={() => {
+              onJumpScreen(key);
+              setCompactPanelOpen(false);
+            }}
+          />
+        ))}
+      </View>
+
+      <InkHair color={palette.line} seed={9} style={{ marginVertical: 14 }} />
+
+      <View style={styles.linkRow}>
+        <Pressable
+          onPress={() =>
+            void Linking.openURL('https://github.com/Lee-Chujiu/savejar')
+          }
+        >
+          <Text style={[styles.linkText, { color: palette.text }]}>
+            GitHub 源码 ↗
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() =>
+            void Linking.openURL(
+              'https://github.com/Lee-Chujiu/savejar/releases'
+            )
+          }
+        >
+          <Text style={[styles.linkText, { color: palette.cta }]}>
+            固定签名 APK ↗
+          </Text>
+        </Pressable>
+      </View>
+    </InkBox>
+  );
 
   if (device === 'full') {
     return (
@@ -106,12 +305,201 @@ export function PreviewStudio({
     );
   }
 
+  // 中窄屏 / 分屏浏览器模式：顶部常驻快捷预览条 + 下方自适应手机壳
+  if (!isWideDesktop) {
+    const useFrame = winW >= 430;
+    const frameW = Math.min(preset.w, winW - 28);
+    return (
+      <View style={[styles.compactRoot, { backgroundColor: deskBg }]}>
+        {/* 顶部预览控制条 */}
+        <View
+          style={[
+            styles.compactBar,
+            {
+              backgroundColor: palette.bg,
+              borderBottomColor: palette.line,
+            },
+          ]}
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.compactBarRow}
+          >
+            <Pressable
+              onPress={() => setCompactPanelOpen((v) => !v)}
+              style={[
+                styles.compactPill,
+                {
+                  backgroundColor: compactPanelOpen
+                    ? palette.cta
+                    : palette.btn,
+                },
+              ]}
+            >
+              <Ionicons
+                name={compactPanelOpen ? 'close' : 'options-outline'}
+                size={14}
+                color={compactPanelOpen ? palette.onCta : palette.btnInk}
+              />
+              <Text
+                style={[
+                  styles.compactPillText,
+                  {
+                    color: compactPanelOpen ? palette.onCta : palette.btnInk,
+                  },
+                ]}
+              >
+                {compactPanelOpen ? '收起预览台' : '预览台控制台'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                onJumpScreen('jars');
+                onSetSkyOverride({ kind: 'storm', night: false });
+              }}
+              style={[
+                styles.compactPill,
+                {
+                  backgroundColor:
+                    skyOverride?.kind === 'storm'
+                      ? palette.tape
+                      : palette.soft,
+                },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.text }]}>
+                ⛈ 雷雨
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                onJumpScreen('jars');
+                onSetSkyOverride({ kind: 'snow', night: false });
+              }}
+              style={[
+                styles.compactPill,
+                {
+                  backgroundColor:
+                    skyOverride?.kind === 'snow'
+                      ? palette.tape
+                      : palette.soft,
+                },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.text }]}>
+                ❄ 下雪
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                onJumpScreen('jars');
+                onSetSkyOverride({
+                  kind: skyOverride?.kind ?? 'sun',
+                  night: !skyIsNight,
+                });
+              }}
+              style={[
+                styles.compactPill,
+                {
+                  backgroundColor: skyIsNight ? palette.tape : palette.soft,
+                },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.text }]}>
+                {skyIsNight ? '☀ 白天' : '🌙 夜晚'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                onJumpScreen('jars');
+                onTriggerCoinBurst();
+              }}
+              style={[
+                styles.compactPill,
+                { backgroundColor: palette.cta },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.onCta }]}>
+                丢金币
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                onSelectTheme(palette.isDark ? 'light' : 'dark')
+              }
+              style={[
+                styles.compactPill,
+                { backgroundColor: palette.soft },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.text }]}>
+                {palette.isDark ? '浅色纸' : '暖黑纸'}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+
+        {compactPanelOpen ? (
+          <ScrollView
+            style={styles.compactDrawer}
+            contentContainerStyle={styles.compactDrawerContent}
+          >
+            {controlsBody}
+          </ScrollView>
+        ) : useFrame ? (
+          <View style={styles.compactPhoneWrap}>
+            <View
+              style={[
+                styles.phoneChassisCompact,
+                {
+                  width: frameW + 16,
+                  backgroundColor: palette.isDark ? '#2B2A27' : '#232220',
+                  borderColor: palette.isDark ? '#45433E' : '#3C3A36',
+                },
+              ]}
+            >
+              <View
+                style={[styles.phoneScreenCompact, { backgroundColor: palette.bg }]}
+              >
+                <View
+                  style={[styles.statusBar, { backgroundColor: palette.bg }]}
+                >
+                  <Text style={[styles.statusTime, { color: palette.text }]}>
+                    {clock}
+                  </Text>
+                  <View style={styles.island} />
+                  <View style={styles.statusIcons}>
+                    <Ionicons name="wifi" size={13} color={palette.text} />
+                    <Ionicons
+                      name="battery-full"
+                      size={15}
+                      color={palette.text}
+                    />
+                  </View>
+                </View>
+                <View style={styles.appSlot}>{children}</View>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.appSlot}>{children}</View>
+        )}
+      </View>
+    );
+  }
+
+  // 宽屏桌面模式（>= 880px）：左侧手机真机壳 + 右侧手绘控制台
   const maxPhoneH = Math.max(600, Math.min(preset.h, winH - 56));
 
   return (
     <View style={[styles.desk, { backgroundColor: deskBg }]}>
       <View style={styles.stage}>
-        {/* 左侧：交互式手机真机外壳 */}
         <View style={styles.phoneColumn}>
           <View
             style={[
@@ -125,10 +513,7 @@ export function PreviewStudio({
             ]}
           >
             <View
-              style={[
-                styles.phoneScreen,
-                { backgroundColor: palette.bg },
-              ]}
+              style={[styles.phoneScreen, { backgroundColor: palette.bg }]}
             >
               <View
                 style={[styles.statusBar, { backgroundColor: palette.bg }]}
@@ -167,190 +552,12 @@ export function PreviewStudio({
           </View>
         </View>
 
-        {/* 右侧：手绘纸面预览控制台 */}
         <ScrollView
           style={styles.panelScroll}
           contentContainerStyle={styles.panelScrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <InkBox
-            fill={palette.bg}
-            line={palette.text}
-            strokeWidth={1.6}
-            radius={20}
-            seed={42}
-            shiftX={3}
-            shiftY={3.5}
-            contentStyle={styles.panelCard}
-          >
-            <Text style={[styles.panelKicker, { color: palette.text2 }]}>
-              SAVEJAR · LIVE PREVIEW STUDIO
-            </Text>
-            <Text style={[styles.panelTitle, { color: palette.text }]}>
-              攒罐桌面预览台
-            </Text>
-            <Text style={[styles.panelDesc, { color: palette.text2 }]}>
-              直接在这里试玩手绘动态效果与实时天气窗。点窗子还能看 7 天预报和搜任意城市。
-            </Text>
-
-            <InkHair color={palette.line} seed={3} style={{ marginVertical: 12 }} />
-
-            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              窗外天气即时试玩（动态效果）
-            </Text>
-            <View style={styles.chipRow}>
-              <InkChip
-                label="真实城市天气"
-                on={skyOverride === null}
-                palette={palette}
-                onPress={() => {
-                  onJumpScreen('jars');
-                  onSetSkyOverride(null);
-                }}
-              />
-              <InkChip
-                label={skyIsNight ? '🌙 夜晚' : '☀️ 白天'}
-                on={Boolean(skyOverride?.night)}
-                palette={palette}
-                onPress={() => {
-                  onJumpScreen('jars');
-                  onSetSkyOverride({
-                    kind: skyOverride?.kind ?? 'sun',
-                    night: !skyIsNight,
-                  });
-                }}
-              />
-              {WEATHER_PREVIEW_LIST.map((k) => (
-                <InkChip
-                  key={k}
-                  label={SKY_LABELS[k]}
-                  on={skyOverride?.kind === k}
-                  palette={palette}
-                  onPress={() => {
-                    onJumpScreen('jars');
-                    onSetSkyOverride({
-                      kind: k,
-                      night: skyOverride?.night ?? false,
-                    });
-                  }}
-                />
-              ))}
-            </View>
-
-            <View style={{ marginTop: 10 }}>
-              <InkBtn
-                label="丢一把手绘金币（试看投币动效）"
-                palette={palette}
-                accent
-                small
-                onPress={() => {
-                  onJumpScreen('jars');
-                  onTriggerCoinBurst();
-                }}
-              />
-            </View>
-
-            <InkHair color={palette.line} seed={6} style={{ marginVertical: 14 }} />
-
-            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              纸面主题 & 机型尺寸
-            </Text>
-            <View style={styles.chipRow}>
-              <InkChip
-                label="浅色纸面"
-                on={!palette.isDark || themeMode === 'light'}
-                palette={palette}
-                onPress={() => onSelectTheme('light')}
-              />
-              <InkChip
-                label="暖黑纸面"
-                on={palette.isDark || themeMode === 'dark'}
-                palette={palette}
-                onPress={() => onSelectTheme('dark')}
-              />
-              {DEVICES.map((d) => (
-                <InkChip
-                  key={d.key}
-                  label={d.label}
-                  on={device === d.key}
-                  palette={palette}
-                  onPress={() => setDevice(d.key)}
-                />
-              ))}
-            </View>
-
-            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              一键切换演示场景
-            </Text>
-            <View style={styles.scenarioCol}>
-              <InkBtn
-                label="日常攒钱（3 只示例罐子）"
-                palette={palette}
-                small
-                onPress={() => onLoadScenario('demo')}
-              />
-              <InkBtn
-                label="刚攒满一只罐子（庆祝态）"
-                palette={palette}
-                small
-                onPress={() => onLoadScenario('celebrate')}
-              />
-              <InkBtn
-                label="全新安装的空状态"
-                palette={palette}
-                small
-                onPress={() => onLoadScenario('empty')}
-              />
-            </View>
-
-            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              快捷直达页面
-            </Text>
-            <View style={styles.chipRow}>
-              {(
-                [
-                  ['jars', '攒罐首页'],
-                  ['detail', '罐子详情'],
-                  ['ledger', '明细'],
-                  ['stats', '光景统计'],
-                  ['settings', '设置与备份'],
-                ] as const
-              ).map(([key, label]) => (
-                <InkChip
-                  key={key}
-                  label={label}
-                  on={activeScreen === key}
-                  palette={palette}
-                  onPress={() => onJumpScreen(key)}
-                />
-              ))}
-            </View>
-
-            <InkHair color={palette.line} seed={9} style={{ marginVertical: 14 }} />
-
-            <View style={styles.linkRow}>
-              <Pressable
-                onPress={() =>
-                  void Linking.openURL('https://github.com/Lee-Chujiu/savejar')
-                }
-              >
-                <Text style={[styles.linkText, { color: palette.text }]}>
-                  GitHub 源码 ↗
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() =>
-                  void Linking.openURL(
-                    'https://github.com/Lee-Chujiu/savejar/releases'
-                  )
-                }
-              >
-                <Text style={[styles.linkText, { color: palette.cta }]}>
-                  固定签名 APK ↗
-                </Text>
-              </Pressable>
-            </View>
-          </InkBox>
+          {controlsBody}
         </ScrollView>
       </View>
     </View>
@@ -372,6 +579,60 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
+  },
+  compactRoot: {
+    flex: 1,
+  },
+  compactBar: {
+    borderBottomWidth: 1,
+    paddingVertical: 8,
+  },
+  compactBarRow: {
+    paddingHorizontal: 12,
+    gap: 8,
+    alignItems: 'center',
+  },
+  compactPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  compactPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  compactDrawer: {
+    flex: 1,
+  },
+  compactDrawerContent: {
+    padding: 16,
+    maxWidth: 460,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  compactPhoneWrap: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  phoneChassisCompact: {
+    flex: 1,
+    borderRadius: 38,
+    borderWidth: 2,
+    padding: 8,
+    shadowColor: '#191918',
+    shadowOpacity: 0.18,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  phoneScreenCompact: {
+    flex: 1,
+    borderRadius: 30,
+    overflow: 'hidden',
   },
   desk: {
     flex: 1,
