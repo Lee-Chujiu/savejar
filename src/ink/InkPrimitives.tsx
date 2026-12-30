@@ -19,6 +19,7 @@ import {
   buildInkUnderPath,
   hashSeed,
 } from './inkPath';
+import { useInkPulse, useStepValue } from './InkMotion';
 
 interface InkBoxProps {
   children?: React.ReactNode;
@@ -186,7 +187,7 @@ export function InkSec({
   );
 }
 
-/** 标签底下一笔赤陶手绘短线 */
+/** 标签底下一笔赤陶手绘短线：切过来时分 3 格画出来 */
 export function InkUnder({
   on,
   width = 28,
@@ -198,21 +199,23 @@ export function InkUnder({
   color: string;
   seed?: number;
 }) {
-  if (!on) return <View style={{ height: 6 }} />;
+  const frac = useStepValue(on ? 1 : 0, 3);
+  if (frac <= 0.05) return <View style={{ height: 6 }} />;
+  const drawW = Math.max(8, Math.round(width * frac));
   return (
     <Svg width={width} height={6} viewBox={`0 0 ${width} 6`}>
       <Path
-        d={buildInkUnderPath(width, seed)}
+        d={buildInkUnderPath(drawW, seed)}
         fill="none"
         stroke={color}
-        strokeWidth={2.4}
+        strokeWidth={2.5}
         strokeLinecap="round"
       />
     </Svg>
   );
 }
 
-/** 手绘按钮：accent 为赤陶刷子底，primary 为墨色刷子底，其余为软纸底+墨线勾边 */
+/** 手绘按钮：按下时墨线跟着微颤 3 帧（InkPulse） */
 export function InkBtn({
   label,
   palette,
@@ -236,6 +239,8 @@ export function InkBtn({
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { pulseFrame, triggerPulse } = useInkPulse();
+
   const fill = disabled
     ? palette.surface2
     : danger
@@ -255,16 +260,19 @@ export function InkBtn({
           ? palette.btnInk
           : palette.text;
   const isBrush = !disabled && !danger && (accent || primary);
-  const seed = hashSeed(label);
+  const seed = hashSeed(label) + pulseFrame * 17;
 
   return (
     <Pressable
+      onPressIn={() => {
+        if (!disabled) triggerPulse();
+      }}
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
       style={({ pressed }) => [
         style,
         {
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          transform: [{ scale: pressed ? 0.965 : 1 }],
           opacity: disabled ? 0.6 : 1,
         },
       ]}
@@ -300,7 +308,7 @@ export function InkBtn({
   );
 }
 
-/** 纸片标签：选中时外面用赤陶橙笔画一圈（对齐 family-menu 的 ChipBtn） */
+/** 纸片标签：选中时外面用赤陶橙笔画一圈，点按微颤 3 帧 */
 export function InkChip({
   label,
   on,
@@ -313,10 +321,12 @@ export function InkChip({
   onPress: () => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const seed = hashSeed(label);
+  const { pulseFrame, triggerPulse } = useInkPulse();
+  const seed = hashSeed(label) + pulseFrame * 13;
 
   return (
     <Pressable
+      onPressIn={triggerPulse}
       onPress={onPress}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
@@ -326,7 +336,7 @@ export function InkChip({
       }}
       style={({ pressed }) => [
         styles.chipWrap,
-        { transform: [{ scale: pressed ? 0.96 : 1 }] },
+        { transform: [{ scale: pressed ? 0.955 : 1 }] },
       ]}
     >
       <InkBox
@@ -360,7 +370,7 @@ export function InkChip({
             d={buildInkLoopPath(size.w, size.h, seed + 5)}
             fill="none"
             stroke={palette.accent}
-            strokeWidth={2.1}
+            strokeWidth={2.15}
             strokeLinecap="round"
           />
         </Svg>
@@ -369,7 +379,7 @@ export function InkChip({
   );
 }
 
-/** 罐子印记圆徽：一块大地色颜料 + 微微错位的墨线圈 + 居中暖米衬线字（对齐 family-menu 的 Av） */
+/** 罐子印记圆徽：一块大地色颜料 + 微微错位的墨线圈 + 居中暖米衬线字 */
 export function InkGlyphDisc({
   glyph,
   color,
@@ -418,7 +428,7 @@ export function InkGlyphDisc({
   );
 }
 
-/** 手绘进度条：纸色底框 + 一刷子大地色填充，不生硬 */
+/** 手绘进度条：初次出现或存入变动时，分 4 拍一笔笔刷到目标进度（StepTo） */
 export function InkProgressBar({
   progress,
   color,
@@ -434,7 +444,8 @@ export function InkProgressBar({
 }) {
   const [w, setW] = useState(0);
   const clamped = Math.max(0, Math.min(1, progress));
-  const fillW = Math.round(w * clamped);
+  const animatedProgress = useStepValue(clamped, 5, 0);
+  const fillW = Math.round(w * animatedProgress);
 
   return (
     <View
@@ -470,7 +481,7 @@ export function InkProgressBar({
   );
 }
 
-/** 手绘说话气泡：用于页头小插画对你说一句温和的话 */
+/** 手绘说话气泡：尾巴指着窗前的存钱罐 */
 export function InkSayBubble({
   text,
   palette,
@@ -566,7 +577,7 @@ const styles = StyleSheet.create({
   bubbleTail: {
     position: 'absolute',
     top: 1,
-    right: 46,
+    right: 68,
     zIndex: 2,
   },
   bubbleInner: {

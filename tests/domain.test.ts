@@ -31,6 +31,12 @@ import {
   buildInkRulePath,
 } from '../src/ink/inkPath';
 import { pickHomeSay } from '../src/say/lines';
+import {
+  formatDeg,
+  skyOfWmoCode,
+  windLevel,
+} from '../src/sky/skyTypes';
+import { parseOpenMeteoForecast } from '../src/sky/openMeteo';
 import type { SavingsDataState, SavingsEntry, SavingsJar } from '../src/types/savings';
 
 const SAMPLE_JAR: SavingsJar = {
@@ -204,7 +210,43 @@ test('hand-drawn ink path generators and warm home say lines produce valid outpu
     totalSaved: 5000,
     completedCount: 0,
     activeCount: 2,
+    weatherKind: 'rain',
+    isNight: false,
     now: new Date(2026, 11, 30, 9, 0),
   });
-  assert.ok(activeSay.length > 4);
+  assert.ok(activeSay.includes('雨'));
+});
+
+test('Open-Meteo weather mapping, wind levels, and forecast parser work properly', () => {
+  assert.equal(skyOfWmoCode(0).kind, 'sun');
+  assert.equal(skyOfWmoCode(0, { temp: 36 }).kind, 'hot');
+  assert.equal(skyOfWmoCode(2, { wind: 45 }).kind, 'wind');
+  assert.equal(skyOfWmoCode(95).kind, 'storm');
+  assert.equal(skyOfWmoCode(73).kind, 'snow');
+  assert.equal(windLevel(45), 6);
+  assert.equal(formatDeg(-3.4), '–3°');
+
+  const parsed = parseOpenMeteoForecast({
+    current: {
+      temperature_2m: 14.6,
+      relative_humidity_2m: 78,
+      apparent_temperature: 13.2,
+      is_day: 1,
+      weather_code: 61,
+      wind_speed_10m: 12,
+    },
+    daily: {
+      time: ['2026-12-30', '2026-12-31'],
+      weather_code: [61, 0],
+      temperature_2m_min: [10.2, 8.4],
+      temperature_2m_max: [16.8, 17.5],
+      precipitation_probability_max: [80, 10],
+      wind_speed_10m_max: [18, 9],
+    },
+  });
+  assert.equal(parsed.now.kind, 'drizzle');
+  assert.equal(parsed.now.night, false);
+  assert.equal(parsed.days.length, 2);
+  assert.equal(parsed.days[0].chance, 80);
+  assert.equal(parsed.days[1].kind, 'sun');
 });

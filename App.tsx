@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { EntryType, SavingsJar } from './src/types/savings';
 import { SavingsProvider, useSavings } from './src/store/SavingsContext';
+import { SkyProvider, useSky } from './src/store/SkyContext';
 import { JarsScreen } from './src/screens/JarsScreen';
 import { JarDetailScreen } from './src/screens/JarDetailScreen';
 import { LedgerScreen } from './src/screens/LedgerScreen';
@@ -23,6 +24,7 @@ import { ToastBanner, type ToastState } from './src/components/ToastBanner';
 import { PreviewStudio } from './src/preview/PreviewStudio';
 import { InkHair, InkUnder } from './src/ink/InkPrimitives';
 import { InkTabIcon } from './src/ink/InkIllustrations';
+import { CoinDropOverlay, PageFadeSlide } from './src/ink/InkMotion';
 import { formatMoney } from './src/domain/format';
 
 type TabKey = 'jars' | 'ledger' | 'stats' | 'settings';
@@ -47,6 +49,9 @@ function MainApp() {
     loadScenario,
   } = useSavings();
 
+  const { override: skyOverride, effectiveNow, setOverride: setSkyOverride } =
+    useSky();
+
   const [activeTab, setActiveTab] = useState<TabKey>('jars');
   const [selectedJarId, setSelectedJarId] = useState<string | null>(null);
 
@@ -57,10 +62,10 @@ function MainApp() {
   const [entryJarId, setEntryJarId] = useState<string | undefined>(undefined);
   const [entryType, setEntryType] = useState<EntryType>('deposit');
 
+  const [coinBurstId, setCoinBurstId] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 在 Web 端按需加载衬线字体（离线时无缝降级到系统宋体/Georgia）
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const id = 'savejar-serif-fonts';
@@ -170,39 +175,44 @@ function MainApp() {
     );
   }
 
+  const pageKey = selectedJarId ? `detail_${selectedJarId}` : activeTab;
+
   const appContent = (
     <SafeAreaView
       style={[styles.appFrame, { backgroundColor: palette.bg }]}
       edges={Platform.OS === 'web' ? [] : ['top', 'bottom']}
     >
       <StatusBar style={palette.isDark ? 'light' : 'dark'} />
+      <CoinDropOverlay burstId={coinBurstId} palette={palette} />
       <ToastBanner toast={toast} palette={palette} />
 
       <View style={styles.screenArea}>
-        {selectedJarId ? (
-          <JarDetailScreen
-            jarId={selectedJarId}
-            onBack={() => setSelectedJarId(null)}
-            onEditJar={openEditJar}
-            onOpenEntry={(id, type) => openEntryModal(id, type)}
-            onToast={showToast}
-          />
-        ) : activeTab === 'jars' ? (
-          <JarsScreen
-            onOpenJar={(id) => setSelectedJarId(id)}
-            onCreateJar={openCreateJar}
-            onQuickDeposit={(id) => openEntryModal(id, 'deposit')}
-          />
-        ) : activeTab === 'ledger' ? (
-          <LedgerScreen
-            onAddEntry={() => openEntryModal(undefined, 'deposit')}
-            onToast={showToast}
-          />
-        ) : activeTab === 'stats' ? (
-          <StatsScreen />
-        ) : (
-          <SettingsScreen onToast={showToast} />
-        )}
+        <PageFadeSlide pageKey={pageKey}>
+          {selectedJarId ? (
+            <JarDetailScreen
+              jarId={selectedJarId}
+              onBack={() => setSelectedJarId(null)}
+              onEditJar={openEditJar}
+              onOpenEntry={(id, type) => openEntryModal(id, type)}
+              onToast={showToast}
+            />
+          ) : activeTab === 'jars' ? (
+            <JarsScreen
+              onOpenJar={(id) => setSelectedJarId(id)}
+              onCreateJar={openCreateJar}
+              onQuickDeposit={(id) => openEntryModal(id, 'deposit')}
+            />
+          ) : activeTab === 'ledger' ? (
+            <LedgerScreen
+              onAddEntry={() => openEntryModal(undefined, 'deposit')}
+              onToast={showToast}
+            />
+          ) : activeTab === 'stats' ? (
+            <StatsScreen />
+          ) : (
+            <SettingsScreen onToast={showToast} />
+          )}
+        </PageFadeSlide>
       </View>
 
       {!selectedJarId && (
@@ -262,6 +272,9 @@ function MainApp() {
             showToast(`已改好「${values.name}」`);
           } else {
             createJar(values);
+            if (values.initialAmount && values.initialAmount > 0) {
+              setCoinBurstId((n) => n + 1);
+            }
             showToast(`摆上了一只新罐子「${values.name}」`);
           }
           setJarFormVisible(false);
@@ -281,6 +294,9 @@ function MainApp() {
           const jarName =
             state.jars.find((j) => j.id === values.jarId)?.name ?? '存钱罐';
           const verb = values.type === 'deposit' ? '存入' : '取出';
+          if (values.type === 'deposit') {
+            setCoinBurstId((n) => n + 1);
+          }
           showToast(
             `已向「${jarName}」${verb} ${formatMoney(values.amount, state.settings.currencySymbol)}`
           );
@@ -295,7 +311,14 @@ function MainApp() {
       palette={palette}
       themeMode={state.settings.themeMode}
       activeScreen={selectedJarId ? 'detail' : activeTab}
+      skyOverride={skyOverride}
+      skyIsNight={effectiveNow.night}
       onSelectTheme={(mode) => updateSettings({ themeMode: mode })}
+      onSetSkyOverride={setSkyOverride}
+      onTriggerCoinBurst={() => {
+        setCoinBurstId((n) => n + 1);
+        showToast('叮当，金币落进罐里了！');
+      }}
       onLoadScenario={handleLoadScenario}
       onJumpScreen={handleJumpScreen}
     >
@@ -308,7 +331,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SavingsProvider>
-        <MainApp />
+        <SkyProvider>
+          <MainApp />
+        </SkyProvider>
       </SavingsProvider>
     </SafeAreaProvider>
   );

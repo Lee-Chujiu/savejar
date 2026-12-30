@@ -11,6 +11,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import {
+  SKY_LABELS,
+  type SkyKind,
+  type SkyOverride,
+} from '../sky/skyTypes';
 import { InkBox, InkBtn, InkChip, InkHair } from '../ink/InkPrimitives';
 
 type DevicePreset = 'standard' | 'compact' | 'large' | 'full';
@@ -22,11 +27,27 @@ const DEVICES: { key: DevicePreset; label: string; w: number; h: number }[] = [
   { key: 'full', label: '整页铺开', w: 0, h: 0 },
 ];
 
+const WEATHER_PREVIEW_LIST: SkyKind[] = [
+  'sun',
+  'cloud',
+  'drizzle',
+  'rain',
+  'storm',
+  'snow',
+  'wind',
+  'fog',
+  'hot',
+];
+
 export interface PreviewStudioProps {
   palette: ThemePalette;
   themeMode: 'system' | 'light' | 'dark';
   activeScreen: string;
+  skyOverride: SkyOverride | null;
+  skyIsNight: boolean;
   onSelectTheme: (mode: 'light' | 'dark') => void;
+  onSetSkyOverride: (override: SkyOverride | null) => void;
+  onTriggerCoinBurst: () => void;
   onLoadScenario: (scenario: 'demo' | 'celebrate' | 'empty') => void;
   onJumpScreen: (screen: 'jars' | 'detail' | 'ledger' | 'stats' | 'settings') => void;
   children: React.ReactNode;
@@ -36,7 +57,11 @@ export function PreviewStudio({
   palette,
   themeMode,
   activeScreen,
+  skyOverride,
+  skyIsNight,
   onSelectTheme,
+  onSetSkyOverride,
+  onTriggerCoinBurst,
   onLoadScenario,
   onJumpScreen,
   children,
@@ -58,7 +83,6 @@ export function PreviewStudio({
     return () => clearInterval(t);
   }, []);
 
-  // 仅在桌面浏览器宽屏下启用真机预览台；手机原生端和窄屏直接全屏展示 App
   if (Platform.OS !== 'web' || winW < 820) {
     return <View style={styles.plainFull}>{children}</View>;
   }
@@ -106,7 +130,6 @@ export function PreviewStudio({
                 { backgroundColor: palette.bg },
               ]}
             >
-              {/* 模拟状态栏 + 灵动岛 */}
               <View
                 style={[styles.statusBar, { backgroundColor: palette.bg }]}
               >
@@ -124,10 +147,8 @@ export function PreviewStudio({
                 </View>
               </View>
 
-              {/* 真实的 SaveJar 应用内容 */}
               <View style={styles.appSlot}>{children}</View>
 
-              {/* 底部手势横条 */}
               <View
                 style={[styles.homeBarWrap, { backgroundColor: palette.bg }]}
               >
@@ -169,13 +190,70 @@ export function PreviewStudio({
               攒罐桌面预览台
             </Text>
             <Text style={[styles.panelDesc, { color: palette.text2 }]}>
-              不用每次打包下载到手机，直接在这里点按、存入、切深浅色、看不同状态下的真实样式。你的本地改动都会实时保存在当前浏览器里。
+              直接在这里试玩手绘动态效果与实时天气窗。点窗子还能看 7 天预报和搜任意城市。
             </Text>
 
-            <InkHair color={palette.line} seed={3} style={{ marginVertical: 14 }} />
+            <InkHair color={palette.line} seed={3} style={{ marginVertical: 12 }} />
 
             <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              纸面主题
+              窗外天气即时试玩（动态效果）
+            </Text>
+            <View style={styles.chipRow}>
+              <InkChip
+                label="真实城市天气"
+                on={skyOverride === null}
+                palette={palette}
+                onPress={() => {
+                  onJumpScreen('jars');
+                  onSetSkyOverride(null);
+                }}
+              />
+              <InkChip
+                label={skyIsNight ? '🌙 夜晚' : '☀️ 白天'}
+                on={Boolean(skyOverride?.night)}
+                palette={palette}
+                onPress={() => {
+                  onJumpScreen('jars');
+                  onSetSkyOverride({
+                    kind: skyOverride?.kind ?? 'sun',
+                    night: !skyIsNight,
+                  });
+                }}
+              />
+              {WEATHER_PREVIEW_LIST.map((k) => (
+                <InkChip
+                  key={k}
+                  label={SKY_LABELS[k]}
+                  on={skyOverride?.kind === k}
+                  palette={palette}
+                  onPress={() => {
+                    onJumpScreen('jars');
+                    onSetSkyOverride({
+                      kind: k,
+                      night: skyOverride?.night ?? false,
+                    });
+                  }}
+                />
+              ))}
+            </View>
+
+            <View style={{ marginTop: 10 }}>
+              <InkBtn
+                label="丢一把手绘金币（试看投币动效）"
+                palette={palette}
+                accent
+                small
+                onPress={() => {
+                  onJumpScreen('jars');
+                  onTriggerCoinBurst();
+                }}
+              />
+            </View>
+
+            <InkHair color={palette.line} seed={6} style={{ marginVertical: 14 }} />
+
+            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+              纸面主题 & 机型尺寸
             </Text>
             <View style={styles.chipRow}>
               <InkChip
@@ -190,12 +268,6 @@ export function PreviewStudio({
                 palette={palette}
                 onPress={() => onSelectTheme('dark')}
               />
-            </View>
-
-            <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-              模拟手机尺寸
-            </Text>
-            <View style={styles.chipRow}>
               {DEVICES.map((d) => (
                 <InkChip
                   key={d.key}
@@ -220,7 +292,6 @@ export function PreviewStudio({
               <InkBtn
                 label="刚攒满一只罐子（庆祝态）"
                 palette={palette}
-                accent
                 small
                 onPress={() => onLoadScenario('celebrate')}
               />
@@ -255,7 +326,7 @@ export function PreviewStudio({
               ))}
             </View>
 
-            <InkHair color={palette.line} seed={9} style={{ marginVertical: 16 }} />
+            <InkHair color={palette.line} seed={9} style={{ marginVertical: 14 }} />
 
             <View style={styles.linkRow}>
               <Pressable
@@ -275,7 +346,7 @@ export function PreviewStudio({
                 }
               >
                 <Text style={[styles.linkText, { color: palette.cta }]}>
-                  下载固定签名 APK ↗
+                  固定签名 APK ↗
                 </Text>
               </Pressable>
             </View>
@@ -313,8 +384,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 36,
-    maxWidth: 980,
+    gap: 34,
+    maxWidth: 1000,
     width: '100%',
     flex: 1,
   },
@@ -373,15 +444,15 @@ const styles = StyleSheet.create({
   },
   panelScroll: {
     flex: 1,
-    maxWidth: 380,
-    maxHeight: 780,
+    maxWidth: 390,
+    maxHeight: 820,
   },
   panelScrollContent: {
     paddingVertical: 8,
     paddingRight: 6,
   },
   panelCard: {
-    padding: 22,
+    padding: 20,
   },
   panelKicker: {
     fontSize: 11,
@@ -390,9 +461,9 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     fontFamily: SERIF_FONT,
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '600',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   panelDesc: {
     fontSize: 13,
@@ -401,16 +472,16 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12.5,
     fontWeight: '600',
-    marginTop: 12,
+    marginTop: 10,
     marginBottom: 8,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 9,
+    gap: 8,
   },
   scenarioCol: {
-    gap: 9,
+    gap: 8,
   },
   linkRow: {
     flexDirection: 'row',

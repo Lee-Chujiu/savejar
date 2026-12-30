@@ -8,11 +8,15 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSavings } from '../store/SavingsContext';
+import { useSky } from '../store/SkyContext';
 import { formatMoney } from '../domain/format';
 import { GAP, SERIF_FONT } from '../theme/tokens';
 import { pickHomeSay } from '../say/lines';
 import { JarCard } from '../components/JarCard';
-import { EmptyJarArt, HeroJarArt } from '../ink/InkIllustrations';
+import { EmptyJarArt } from '../ink/InkIllustrations';
+import { SkyWindowScene } from '../sky/SkyWindowScene';
+import { SkySheetModal } from '../sky/SkySheetModal';
+import { useInkPulse } from '../ink/InkMotion';
 import {
   InkBox,
   InkBtn,
@@ -44,7 +48,11 @@ export function JarsScreen({
 }: JarsScreenProps) {
   const { state, palette, jarSummaries, overallStats, updateSettings } =
     useSavings();
+  const { city, forecast, effectiveNow, override, loading } = useSky();
+
   const [filter, setFilter] = useState<FilterTab>('active');
+  const [skySheetOpen, setSkySheetOpen] = useState(false);
+  const { pulseFrame: fabPulse, triggerPulse: triggerFabPulse } = useInkPulse();
 
   const { currencySymbol, hideAmounts } = state.settings;
 
@@ -54,11 +62,15 @@ export function JarsScreen({
         totalSaved: overallStats.totalSaved,
         completedCount: overallStats.completedJarCount,
         activeCount: overallStats.activeJarCount,
+        weatherKind: effectiveNow.kind,
+        isNight: effectiveNow.night,
       }),
     [
       overallStats.totalSaved,
       overallStats.completedJarCount,
       overallStats.activeJarCount,
+      effectiveNow.kind,
+      effectiveNow.night,
     ]
   );
 
@@ -98,38 +110,47 @@ export function JarsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* 仿 family-menu TopBar：左侧大衬线标题 + 右侧手绘罐子插画 */}
-        <View style={styles.topHeader}>
-          <View style={styles.topLeft}>
-            <View style={styles.kickerRow}>
-              <Text style={[styles.kicker, { color: palette.text2 }]}>
-                SAVEJAR · 纸面攒钱簿
-              </Text>
-              <Pressable
-                onPress={() => updateSettings({ hideAmounts: !hideAmounts })}
-                hitSlop={8}
-                accessibilityLabel={hideAmounts ? '显示金额' : '隐藏金额'}
-              >
-                <Ionicons
-                  name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
-                  size={17}
-                  color={palette.text2}
-                />
-              </Pressable>
-            </View>
-            <Text style={[styles.pageTitle, { color: palette.text }]}>
-              攒罐
+        {/* 顶栏小字 + 隐私眼开关 */}
+        <View style={styles.brandRow}>
+          <Text style={[styles.brandTitle, { color: palette.text }]}>
+            攒罐
+          </Text>
+          <View style={styles.brandRight}>
+            <Text style={[styles.brandSub, { color: palette.text2 }]}>
+              纸面攒钱簿
             </Text>
+            <Pressable
+              onPress={() => updateSettings({ hideAmounts: !hideAmounts })}
+              hitSlop={8}
+              accessibilityLabel={hideAmounts ? '显示金额' : '隐藏金额'}
+            >
+              <Ionicons
+                name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+                size={18}
+                color={palette.text2}
+              />
+            </Pressable>
           </View>
-          <HeroJarArt palette={palette} size={102} />
         </View>
 
-        {/* 手绘对话气泡：罐子轻轻对你说一句话 */}
+        {/* 书桌后的实时动态天气窗 + 窗前存钱罐（点击可看七天天气与切换城市） */}
+        <SkyWindowScene
+          palette={palette}
+          city={city}
+          now={effectiveNow}
+          today={forecast?.days?.[0]}
+          loading={loading}
+          isPreviewOverride={Boolean(override)}
+          overallProgress={overallStats.overallProgress}
+          onOpenSheet={() => setSkySheetOpen(true)}
+        />
+
+        {/* 跟着窗外天气变话语的手绘气泡 */}
         <View style={styles.sayWrap}>
           <InkSayBubble text={sayLine} palette={palette} seed={5} />
         </View>
 
-        {/* 纸面总账卡片（替代冷冰冰的深色金融卡片） */}
+        {/* 纸面总账卡片 */}
         <InkBox
           fill={palette.surface}
           line={palette.text}
@@ -259,13 +280,14 @@ export function JarsScreen({
         )}
       </ScrollView>
 
-      {/* 仿 family-menu 右下角手绘赤陶圆钮 FAB */}
+      {/* 右下角手绘赤陶圆钮 FAB（按下微颤 3 帧） */}
       <Pressable
+        onPressIn={triggerFabPulse}
         onPress={onCreateJar}
         accessibilityLabel="新建存钱罐"
         style={({ pressed }) => [
           styles.fabWrap,
-          { transform: [{ scale: pressed ? 0.94 : 1 }] },
+          { transform: [{ scale: pressed ? 0.93 : 1 }] },
         ]}
       >
         <InkBox
@@ -276,13 +298,19 @@ export function JarsScreen({
           bow={2.2}
           shiftX={2.8}
           shiftY={3.2}
-          seed={4}
+          seed={4 + fabPulse * 17}
           style={styles.fabDisc}
           contentStyle={styles.fabDisc}
         >
           <Ionicons name="add" size={28} color={palette.onCta} />
         </InkBox>
       </Pressable>
+
+      <SkySheetModal
+        visible={skySheetOpen}
+        palette={palette}
+        onClose={() => setSkySheetOpen(false)}
+      />
     </View>
   );
 }
@@ -296,40 +324,33 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: GAP.page,
-    paddingTop: 14,
+    paddingTop: 10,
     paddingBottom: 96,
   },
-  topHeader: {
+  brandRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: 10,
+    marginBottom: 4,
   },
-  topLeft: {
-    flex: 1,
-    paddingBottom: 6,
+  brandTitle: {
+    fontFamily: SERIF_FONT,
+    fontSize: 28,
+    fontWeight: '500',
   },
-  kickerRow: {
+  brandRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 8,
   },
-  kicker: {
-    fontSize: 11.5,
-    letterSpacing: 1.4,
-    fontWeight: '500',
-  },
-  pageTitle: {
-    fontFamily: SERIF_FONT,
-    fontSize: 38,
-    fontWeight: '500',
-    lineHeight: 44,
+  brandSub: {
+    fontSize: 12,
+    letterSpacing: 1,
   },
   sayWrap: {
     alignItems: 'flex-end',
-    marginTop: 2,
-    marginBottom: 18,
+    marginTop: -6,
+    marginBottom: 16,
   },
   ledgerWrap: {
     marginBottom: 4,

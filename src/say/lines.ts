@@ -1,4 +1,7 @@
-// 像放在书桌边的存钱罐轻轻说话：短、平、暖，不催人、不说教。
+import type { SkyKind } from '../sky/skyTypes';
+
+// 像放在窗边书桌上的存钱罐轻轻说话：短、平、暖，不催人、不说教。
+// 会跟着窗外的天气和昼夜换口吻（致敬 family-menu/app/lib/say/sky_say.dart）。
 
 const ANYTIME_LINES = [
   '存一点是一点，罐子不催你',
@@ -7,36 +10,73 @@ const ANYTIME_LINES = [
   '攒够了再买，拆箱那天才踏实',
   '今天往里放一点，明天心里就宽一点',
   '不用一次塞满，细水长流最耐看',
-  '给未来的自己，留一张小纸条',
   '小钱聚在一块儿，也能撑起大底气',
   '记账看过去，攒罐看以后',
-  '手头宽裕一点，风吹过来也不慌',
-  '每一次克制冲动，都会在罐子里留下回音',
   '日子慢慢过，罐子慢慢沉',
 ];
 
-const MORNING_LINES = [
-  '早，新的一天，顺手看看手头的罐子',
-  '早，先好好吃早饭，攒钱的事慢慢来',
-  '早，今天也有值得留给以后的小确幸',
-];
+const WEATHER_DAY_LINES: Record<SkyKind, string[]> = {
+  sun: [
+    '窗外天真好，出门散步不花钱，顺手存一笔',
+    '太阳晒到书桌边了，罐子看着都暖洋洋的',
+  ],
+  cloud: [
+    '云慢慢飘着，攒钱也照自己的节奏来',
+    '不晒不冷的好天气，今天也离目标近一点',
+  ],
+  gray: [
+    '阴天正适合安安静静翻一翻自己的小金库',
+    '窗外淡淡的，罐子里的底气一点不淡',
+  ],
+  drizzle: [
+    '窗外飘着细雨，少点一顿外卖，零头放罐里',
+    '下雨天宅在屋里最省钱，罐子替你开心',
+  ],
+  rain: [
+    '雨下得不小，乖乖待在屋里，省下的钱留给心愿',
+    '听着窗外的雨声，往罐子里投一枚硬币听个响',
+  ],
+  storm: [
+    '外头在打雷呢，别乱出门，顺手给罐子添点底气',
+    '雷雨天守好门窗，也守好自己的小金库',
+  ],
+  snow: [
+    '窗外下雪啦，罐子里攒的暖意比屋里还足',
+    '雪慢慢落下来，存钱罐也一点点堆厚',
+  ],
+  fog: [
+    '外面起雾了，未来的事虽模糊，手头的底气很清晰',
+    '雾蒙蒙的天气，先把眼前的每一小笔攒踏实',
+  ],
+  wind: [
+    '今天风不小，出门披件外套，钱袋也捂紧点',
+    '风吹得树叶沙沙响，罐子稳稳压在桌角',
+  ],
+  hot: [
+    '外面热得发烫，自己泡杯凉茶，省下那杯冰饮钱',
+    '大热天懒得出门逛街，不知不觉又省了一笔',
+  ],
+};
 
-const AFTERNOON_LINES = [
-  '下午犯困想点外卖？先看一眼心愿罐再决定',
-  '午后正好，记一笔零钱进去听个响',
-  '一天过半，罐子也在安静等你',
-];
-
-const EVENING_LINES = [
-  '忙了一天，把今天省下的零头收进罐里吧',
-  '灯亮了，今天的账收个尾，心里踏实',
-  '夜里最容易冲动下单，先来给罐子添一笔',
-];
+const WEATHER_NIGHT_LINES: Record<SkyKind, string[]> = {
+  sun: ['今晚月色不错，忙完一天给罐子收个尾吧'],
+  cloud: ['夜里安安静静，罐子又比昨天沉了一点点'],
+  gray: ['灯亮了，把今天省下的零头收进罐里再睡'],
+  drizzle: ['夜里下着小雨，屋里暖暖的，记一笔踏实睡'],
+  rain: ['雨夜最容易刷手机下单，先来给罐子添一笔'],
+  storm: ['外头雷声隆隆，窝在屋里看看自己攒下的底气'],
+  snow: ['雪夜安静，给明天的心愿留一点暖意'],
+  fog: ['夜雾起来了，早点歇着，攒钱的事明天继续'],
+  wind: ['晚风呼呼吹，屋里的小存钱罐稳稳当当'],
+  hot: ['夏夜吹着小风，克制住宵夜冲动就是胜利'],
+};
 
 export function pickHomeSay(params: {
   totalSaved: number;
   completedCount: number;
   activeCount: number;
+  weatherKind?: SkyKind;
+  isNight?: boolean;
   now?: Date;
 }): string {
   const now = params.now ?? new Date();
@@ -46,13 +86,19 @@ export function pickHomeSay(params: {
   if (params.activeCount === 0 && params.completedCount === 0) {
     return '桌面还空着，先摆上第一只存钱罐吧';
   }
+
+  if (params.weatherKind) {
+    const pool = params.isNight
+      ? WEATHER_NIGHT_LINES[params.weatherKind]
+      : WEATHER_DAY_LINES[params.weatherKind];
+    if (pool && pool.length > 0) {
+      return pool[daySeed % pool.length];
+    }
+  }
+
   if (params.completedCount > 0 && daySeed % 3 === 0) {
     return `已经有 ${params.completedCount} 个心愿攒够了，干得真漂亮`;
   }
 
-  const hour = now.getHours();
-  const clockPool =
-    hour < 11 ? MORNING_LINES : hour < 18 ? AFTERNOON_LINES : EVENING_LINES;
-  const combined = [...clockPool, ...ANYTIME_LINES];
-  return combined[daySeed % combined.length];
+  return ANYTIME_LINES[daySeed % ANYTIME_LINES.length];
 }

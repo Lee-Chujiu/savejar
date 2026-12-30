@@ -4,6 +4,7 @@ import type { JarSummary } from '../types/savings';
 import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
 import { formatMoney } from '../domain/format';
 import { hashSeed } from '../ink/inkPath';
+import { useInkPulse } from '../ink/InkMotion';
 import {
   InkBox,
   InkBtn,
@@ -29,8 +30,9 @@ export function JarCard({
   onQuickDeposit,
 }: JarCardProps) {
   const { jar } = summary;
+  const { pulseFrame, triggerPulse } = useInkPulse();
   const pigment = jar.color || palette.sage;
-  const seed = hashSeed(jar.id + jar.name);
+  const seed = hashSeed(jar.id + jar.name) + pulseFrame * 13;
 
   let pacingHint = '';
   if (summary.isCompleted) {
@@ -47,6 +49,7 @@ export function JarCard({
 
   return (
     <Pressable
+      onPressIn={triggerPulse}
       onPress={onPress}
       style={({ pressed }) => [
         styles.wrap,
