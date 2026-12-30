@@ -4,6 +4,8 @@ export type JarStatus = 'active' | 'archived';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+export type AppLanguage = 'zh' | 'en';
+
 export interface SavingsJar {
   id: string;
   name: string;
@@ -31,6 +33,7 @@ export interface AppSettings {
   currencySymbol: string;
   themeMode: ThemeMode;
   hideAmounts: boolean;
+  language: AppLanguage;
 }
 
 export interface WebDavConfig {

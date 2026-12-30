@@ -9,9 +9,10 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { ThemeMode, WebDavConfig } from '../types/savings';
+import type { AppLanguage, ThemeMode, WebDavConfig } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
-import { CURRENCY_OPTIONS, GAP, SERIF_FONT } from '../theme/tokens';
+import { CURRENCY_OPTIONS, GAP, getFontFamily } from '../theme/tokens';
+import { STRINGS } from '../i18n/translations';
 import {
   exportEntriesToCsv,
   parseAndValidateBackup,
@@ -204,11 +205,29 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
     }
   };
 
+  const lang: AppLanguage = state.settings.language ?? 'zh';
+  const t = STRINGS[lang];
+  const displayFont = getFontFamily(lang, 'display');
+
   const THEME_OPTIONS: { key: ThemeMode; label: string }[] = [
-    { key: 'system', label: '跟着手机' },
-    { key: 'light', label: '浅色纸面' },
-    { key: 'dark', label: '暖黑纸面' },
+    { key: 'system', label: t.themeSystem },
+    { key: 'light', label: t.themeLight },
+    { key: 'dark', label: t.themeDark },
   ];
+
+  const handleSwitchLanguage = (nextLang: AppLanguage) => {
+    if (nextLang === lang) return;
+    updateSettings({
+      language: nextLang,
+      currencySymbol: nextLang === 'en' ? '$' : '¥',
+    });
+    onToast(
+      nextLang === 'en'
+        ? 'Switched to English Edition (Source Serif 4 + Plus Jakarta Sans)'
+        : '已切回中文手写版（霞鹜文楷）',
+      'info'
+    );
+  };
 
   return (
     <ScrollView
@@ -217,12 +236,40 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.kicker, { color: palette.text2 }]}>
-        账本归你，不经任何第三方服务器
+        {t.settingsKicker}
       </Text>
-      <Text style={[styles.title, { color: palette.text }]}>设置</Text>
+      <Text
+        style={[
+          styles.title,
+          { color: palette.text, fontFamily: displayFont },
+        ]}
+      >
+        {t.settingsTitle}
+      </Text>
 
-      <InkSec title="纸面与习惯" palette={palette} seed={1} style={{ marginTop: 10 }} />
-      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>外观纸面</Text>
+      <InkSec title={t.secPaper} palette={palette} seed={1} style={{ marginTop: 10 }} />
+
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {t.languageLabel}
+      </Text>
+      <View style={styles.chipRow}>
+        <InkChip
+          label="中文（霞鹜文楷手写）"
+          on={lang === 'zh'}
+          palette={palette}
+          onPress={() => handleSwitchLanguage('zh')}
+        />
+        <InkChip
+          label="English (Anthropic-style)"
+          on={lang === 'en'}
+          palette={palette}
+          onPress={() => handleSwitchLanguage('en')}
+        />
+      </View>
+
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {t.themeLabel}
+      </Text>
       <View style={styles.chipRow}>
         {THEME_OPTIONS.map((opt) => (
           <InkChip
@@ -235,7 +282,9 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         ))}
       </View>
 
-      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>币种符号</Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {t.currencyLabel}
+      </Text>
       <View style={styles.chipRow}>
         {CURRENCY_OPTIONS.map((c) => (
           <InkChip
@@ -252,10 +301,10 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       <View style={styles.switchRow}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.switchTitle, { color: palette.text }]}>
-            把金额先遮起来
+            {t.hideAmountsTitle}
           </Text>
           <Text style={[styles.switchSub, { color: palette.text2 }]}>
-            在外头打开时，数字会显示成 ****
+            {t.hideAmountsSub}
           </Text>
         </View>
         <Switch
@@ -265,13 +314,11 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         />
       </View>
 
-      <InkSec title="本地备份" palette={palette} seed={5} />
-      <Text style={[styles.desc, { color: palette.text2 }]}>
-        JSON 用于换机完整恢复；CSV 表格带 UTF-8 编码，方便和你的开源记账 APP 对账。
-      </Text>
+      <InkSec title={t.secLocalBackup} palette={palette} seed={5} />
+      <Text style={[styles.desc, { color: palette.text2 }]}>{t.backupDesc}</Text>
       <View style={styles.btnPair}>
         <InkBtn
-          label="导出 JSON"
+          label={t.exportJson}
           palette={palette}
           primary
           disabled={busyAction !== null}
@@ -279,7 +326,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           style={{ flex: 1 }}
         />
         <InkBtn
-          label="导出 CSV"
+          label={t.exportCsv}
           palette={palette}
           disabled={busyAction !== null}
           onPress={handleExportCsv}
@@ -287,17 +334,15 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         />
       </View>
       <InkBtn
-        label="从本地 JSON 备份恢复"
+        label={t.importJson}
         palette={palette}
         disabled={busyAction !== null}
         onPress={handlePickImportJson}
         style={{ marginTop: 10 }}
       />
 
-      <InkSec title="WebDAV 云同步" palette={palette} seed={7} />
-      <Text style={[styles.desc, { color: palette.text2 }]}>
-        连你自己的坚果云、Nextcloud 或 NAS，零服务器成本。
-      </Text>
+      <InkSec title={t.secWebDav} palette={palette} seed={7} />
+      <Text style={[styles.desc, { color: palette.text2 }]}>{t.webDavDesc}</Text>
       <View style={styles.chipRow}>
         {WEBDAV_PRESETS.map((preset) => (
           <InkChip
@@ -580,7 +625,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontFamily: SERIF_FONT,
     fontSize: 34,
     fontWeight: '500',
     lineHeight: 40,
@@ -671,7 +715,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   importTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 19,
     fontWeight: '600',
   },

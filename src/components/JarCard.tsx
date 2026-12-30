@@ -1,10 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { JarSummary } from '../types/savings';
-import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import type { AppLanguage, JarSummary } from '../types/savings';
+import { getFontFamily, type ThemePalette } from '../theme/tokens';
 import { formatMoney } from '../domain/format';
+import { STRINGS } from '../i18n/translations';
 import { hashSeed } from '../ink/inkPath';
-import { useInkPulse } from '../ink/InkMotion';
 import {
   InkBox,
   InkBtn,
@@ -15,6 +15,7 @@ import {
 interface JarCardProps {
   summary: JarSummary;
   palette: ThemePalette;
+  lang: AppLanguage;
   currencySymbol: string;
   hideAmounts: boolean;
   onPress: () => void;
@@ -24,32 +25,46 @@ interface JarCardProps {
 export function JarCard({
   summary,
   palette,
+  lang,
   currencySymbol,
   hideAmounts,
   onPress,
   onQuickDeposit,
 }: JarCardProps) {
   const { jar } = summary;
-  const { pulseFrame, triggerPulse } = useInkPulse();
   const pigment = jar.color || palette.sage;
-  const seed = hashSeed(jar.id + jar.name) + pulseFrame * 13;
+  const seed = hashSeed(jar.id + jar.name);
+  const t = STRINGS[lang];
+  const displayFont = getFontFamily(lang, 'display');
 
   let pacingHint = '';
   if (summary.isCompleted) {
-    pacingHint = '已经攒满啦，随时可以兑现心愿';
+    pacingHint = t.pacingDone;
   } else if (summary.daysRemaining !== null) {
     if (summary.isOverdue) {
-      pacingHint = `原定日期已过，慢慢来，还差 ${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })}`;
+      pacingHint = t.pacingOverdue(
+        formatMoney(summary.remainingAmount, currencySymbol, {
+          hidden: hideAmounts,
+        })
+      );
     } else if (summary.dailyNeeded !== null) {
-      pacingHint = `还有 ${summary.daysRemaining} 天 · 每天放 ${formatMoney(summary.dailyNeeded, currencySymbol, { hidden: hideAmounts })} 就够`;
+      pacingHint = t.pacingDaily(
+        summary.daysRemaining,
+        formatMoney(summary.dailyNeeded, currencySymbol, {
+          hidden: hideAmounts,
+        })
+      );
     }
   } else {
-    pacingHint = `离目标还差 ${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })}`;
+    pacingHint = t.pacingRemaining(
+      formatMoney(summary.remainingAmount, currencySymbol, {
+        hidden: hideAmounts,
+      })
+    );
   }
 
   return (
     <Pressable
-      onPressIn={triggerPulse}
       onPress={onPress}
       style={({ pressed }) => [
         styles.wrap,
@@ -59,12 +74,12 @@ export function JarCard({
       <InkBox
         fill={palette.surface}
         line={palette.text}
-        strokeWidth={1.55}
+        strokeWidth={2.05}
         radius={16}
         seed={seed}
-        bow={1.35}
-        shiftX={2.4}
-        shiftY={2.8}
+        bow={1.85}
+        shiftX={2.6}
+        shiftY={3.0}
         contentStyle={styles.inner}
       >
         <View style={styles.topRow}>
@@ -72,12 +87,16 @@ export function JarCard({
             glyph={jar.icon}
             color={pigment}
             palette={palette}
+            lang={lang}
             size={44}
           />
           <View style={styles.titleCol}>
             <View style={styles.nameLine}>
               <Text
-                style={[styles.name, { color: palette.text }]}
+                style={[
+                  styles.name,
+                  { color: palette.text, fontFamily: displayFont },
+                ]}
                 numberOfLines={1}
               >
                 {jar.name}
@@ -92,7 +111,7 @@ export function JarCard({
                   contentStyle={styles.tagInner}
                 >
                   <Text style={[styles.tagText, { color: palette.text }]}>
-                    攒够了
+                    {t.completedBadge}
                   </Text>
                 </InkBox>
               )}
@@ -106,7 +125,7 @@ export function JarCard({
                   contentStyle={styles.tagInner}
                 >
                   <Text style={[styles.tagText, { color: palette.text2 }]}>
-                    已收起
+                    {t.archivedBadge}
                   </Text>
                 </InkBox>
               )}
@@ -127,7 +146,7 @@ export function JarCard({
               onResponderRelease={(e) => e.stopPropagation()}
             >
               <InkBtn
-                label="存一笔"
+                label={t.depositBtn}
                 palette={palette}
                 small
                 onPress={onQuickDeposit}
@@ -138,7 +157,12 @@ export function JarCard({
 
         <View style={styles.amountRow}>
           <View style={styles.amountLeft}>
-            <Text style={[styles.savedVal, { color: palette.text }]}>
+            <Text
+              style={[
+                styles.savedVal,
+                { color: palette.text, fontFamily: displayFont },
+              ]}
+            >
               {formatMoney(summary.savedAmount, currencySymbol, {
                 hidden: hideAmounts,
               })}
@@ -153,7 +177,10 @@ export function JarCard({
           <Text
             style={[
               styles.percent,
-              { color: summary.isCompleted ? palette.cta : pigment },
+              {
+                color: summary.isCompleted ? palette.cta : pigment,
+                fontFamily: displayFont,
+              },
             ]}
           >
             {Math.min(999, summary.progressPercent).toFixed(
@@ -179,7 +206,7 @@ export function JarCard({
             {pacingHint}
           </Text>
           <Text style={[styles.meta, { color: palette.text3 }]}>
-            {summary.entryCount} 笔
+            {t.entryCount(summary.entryCount)}
           </Text>
         </View>
       </InkBox>
@@ -209,7 +236,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   name: {
-    fontFamily: SERIF_FONT,
     fontSize: 18,
     fontWeight: '600',
     flexShrink: 1,
@@ -238,7 +264,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   savedVal: {
-    fontFamily: SERIF_FONT,
     fontSize: 23,
     fontWeight: '600',
     letterSpacing: -0.3,
@@ -247,7 +272,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   percent: {
-    fontFamily: SERIF_FONT,
     fontSize: 15,
     fontWeight: '600',
   },

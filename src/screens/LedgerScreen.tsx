@@ -11,7 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { EntryType, SavingsEntry } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
 import { formatFriendlyDate, formatMoney, roundMoney } from '../domain/format';
-import { GAP, SERIF_FONT } from '../theme/tokens';
+import { GAP, getFontFamily } from '../theme/tokens';
+import { STRINGS } from '../i18n/translations';
 import { ConfirmModal } from '../components/ConfirmModal';
 import {
   InkBox,
@@ -34,7 +35,9 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
   const [query, setQuery] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { currencySymbol, hideAmounts } = state.settings;
+  const { currencySymbol, hideAmounts, language: lang } = state.settings;
+  const t = STRINGS[lang];
+  const displayFont = getFontFamily(lang, 'display');
   const jarMap = useMemo(
     () => new Map(state.jars.map((j) => [j.id, j])),
     [state.jars]
@@ -82,12 +85,19 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
       <View style={styles.header}>
         <View>
           <Text style={[styles.kicker, { color: palette.text2 }]}>
-            共 {state.entries.length} 笔存取流水
+            {t.ledgerSub(state.entries.length)}
           </Text>
-          <Text style={[styles.title, { color: palette.text }]}>明细</Text>
+          <Text
+            style={[
+              styles.title,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {t.ledgerTitle}
+          </Text>
         </View>
         <InkBtn
-          label="记一笔"
+          label={t.recordBtn}
           palette={palette}
           accent
           small
@@ -99,7 +109,7 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
       <InkBox
         fill={palette.surface}
         line={palette.pen}
-        strokeWidth={1.3}
+        strokeWidth={1.6}
         radius={13}
         seed={10}
         shiftX={0}
@@ -111,7 +121,7 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="翻一翻备注、罐子或日期..."
+          placeholder={t.searchPlaceholder}
           placeholderTextColor={palette.text3}
           style={[styles.searchInput, { color: palette.text }]}
         />
@@ -124,19 +134,19 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
 
       <View style={styles.typeRow}>
         <InkChip
-          label="全部"
+          label={t.allTypes}
           on={typeFilter === 'all'}
           palette={palette}
           onPress={() => setTypeFilter('all')}
         />
         <InkChip
-          label="只看存入"
+          label={t.onlyDeposit}
           on={typeFilter === 'deposit'}
           palette={palette}
           onPress={() => setTypeFilter('deposit')}
         />
         <InkChip
-          label="只看取出"
+          label={t.onlyWithdraw}
           on={typeFilter === 'withdraw'}
           palette={palette}
           onPress={() => setTypeFilter('withdraw')}
@@ -150,7 +160,7 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
           contentContainerStyle={styles.jarFilterRow}
         >
           <InkChip
-            label="所有罐子"
+            label={t.allJars}
             on={jarFilter === 'all'}
             palette={palette}
             onPress={() => setJarFilter('all')}
@@ -286,7 +296,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontFamily: SERIF_FONT,
     fontSize: 34,
     fontWeight: '500',
     lineHeight: 40,
@@ -317,7 +326,6 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
   },
   emptyTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 18,
     marginBottom: 6,
   },
@@ -331,7 +339,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   rowTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -340,7 +347,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   rowAmount: {
-    fontFamily: SERIF_FONT,
     fontSize: 17,
     fontWeight: '600',
   },

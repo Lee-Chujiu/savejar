@@ -25,10 +25,12 @@ import {
   encodeUtf8Base64,
 } from '../src/services/webdav';
 import {
+  buildInkBoxBorderPath,
   buildInkBrushPath,
   buildInkDiscPath,
   buildInkRingPath,
   buildInkRulePath,
+  buildPenStrokePath,
 } from '../src/ink/inkPath';
 import { pickHomeSay } from '../src/say/lines';
 import {
@@ -202,7 +204,21 @@ test('hand-drawn ink path generators and warm home say lines produce valid outpu
   const brush = buildInkBrushPath(120, 40, 9);
   assert.ok(brush.startsWith('M') && brush.endsWith('Z'));
   const rule = buildInkRulePath(240, 2);
-  assert.ok(rule.startsWith('M'));
+  assert.ok(rule.startsWith('M') && rule.endsWith('Z'));
+  const border = buildInkBoxBorderPath(220, 96, 2.2, 16, 4);
+  assert.ok(border.startsWith('M') && border.endsWith('Z'));
+  const pen = buildPenStrokePath([{ x: 0, y: 0 }, { x: 80, y: 12 }], 2.4, 3);
+  assert.ok(pen.startsWith('M') && pen.endsWith('Z'));
+
+  const enSay = pickHomeSay({
+    totalSaved: 5000,
+    completedCount: 0,
+    activeCount: 2,
+    weatherKind: 'rain',
+    isNight: false,
+    lang: 'en',
+  });
+  assert.ok(enSay.toLowerCase().includes('rain'));
 
   const emptySay = pickHomeSay({ totalSaved: 0, completedCount: 0, activeCount: 0 });
   assert.ok(emptySay.includes('第一只'));

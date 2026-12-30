@@ -10,13 +10,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSavings } from '../store/SavingsContext';
 import { useSky } from '../store/SkyContext';
 import { formatMoney } from '../domain/format';
-import { GAP, SERIF_FONT } from '../theme/tokens';
+import { GAP, getFontFamily } from '../theme/tokens';
+import { STRINGS } from '../i18n/translations';
 import { pickHomeSay } from '../say/lines';
 import { JarCard } from '../components/JarCard';
 import { EmptyJarArt } from '../ink/InkIllustrations';
 import { SkyWindowScene } from '../sky/SkyWindowScene';
 import { SkySheetModal } from '../sky/SkySheetModal';
-import { useInkPulse } from '../ink/InkMotion';
 import {
   InkBox,
   InkBtn,
@@ -34,13 +34,6 @@ interface JarsScreenProps {
   onQuickDeposit: (jarId?: string) => void;
 }
 
-const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'active', label: '正在攒' },
-  { key: 'completed', label: '攒够了' },
-  { key: 'archived', label: '已收起' },
-  { key: 'all', label: '全部' },
-];
-
 export function JarsScreen({
   onOpenJar,
   onCreateJar,
@@ -52,9 +45,17 @@ export function JarsScreen({
 
   const [filter, setFilter] = useState<FilterTab>('active');
   const [skySheetOpen, setSkySheetOpen] = useState(false);
-  const { pulseFrame: fabPulse, triggerPulse: triggerFabPulse } = useInkPulse();
 
-  const { currencySymbol, hideAmounts } = state.settings;
+  const { currencySymbol, hideAmounts, language: lang } = state.settings;
+  const t = STRINGS[lang];
+  const displayFont = getFontFamily(lang, 'display');
+
+  const filterTabs: { key: FilterTab; label: string }[] = [
+    { key: 'active', label: t.filters.active },
+    { key: 'completed', label: t.filters.completed },
+    { key: 'archived', label: t.filters.archived },
+    { key: 'all', label: t.filters.all },
+  ];
 
   const sayLine = useMemo(
     () =>
@@ -64,6 +65,7 @@ export function JarsScreen({
         activeCount: overallStats.activeJarCount,
         weatherKind: effectiveNow.kind,
         isNight: effectiveNow.night,
+        lang,
       }),
     [
       overallStats.totalSaved,
@@ -71,6 +73,7 @@ export function JarsScreen({
       overallStats.activeJarCount,
       effectiveNow.kind,
       effectiveNow.night,
+      lang,
     ]
   );
 
@@ -110,19 +113,23 @@ export function JarsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* 顶栏小字 + 隐私眼开关 */}
         <View style={styles.brandRow}>
-          <Text style={[styles.brandTitle, { color: palette.text }]}>
-            攒罐
+          <Text
+            style={[
+              styles.brandTitle,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
+            {t.brandTitle}
           </Text>
           <View style={styles.brandRight}>
             <Text style={[styles.brandSub, { color: palette.text2 }]}>
-              纸面攒钱簿
+              {t.brandSub}
             </Text>
             <Pressable
               onPress={() => updateSettings({ hideAmounts: !hideAmounts })}
               hitSlop={8}
-              accessibilityLabel={hideAmounts ? '显示金额' : '隐藏金额'}
+              accessibilityLabel="toggle privacy"
             >
               <Ionicons
                 name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
@@ -133,9 +140,9 @@ export function JarsScreen({
           </View>
         </View>
 
-        {/* 书桌后的实时动态天气窗 + 窗前存钱罐（点击可看七天天气与切换城市） */}
         <SkyWindowScene
           palette={palette}
+          lang={lang}
           city={city}
           now={effectiveNow}
           today={forecast?.days?.[0]}
@@ -145,27 +152,26 @@ export function JarsScreen({
           onOpenSheet={() => setSkySheetOpen(true)}
         />
 
-        {/* 跟着窗外天气变话语的手绘气泡 */}
         <View style={styles.sayWrap}>
-          <InkSayBubble text={sayLine} palette={palette} seed={5} />
+          <InkSayBubble text={sayLine} palette={palette} lang={lang} seed={5} />
         </View>
 
-        {/* 纸面总账卡片 */}
+        {/* 静态手绘变宽铅笔框总账卡片 */}
         <InkBox
           fill={palette.surface}
           line={palette.text}
-          strokeWidth={1.7}
+          strokeWidth={2.25}
           radius={18}
           seed={2}
-          bow={1.4}
-          shiftX={2.6}
-          shiftY={3}
+          bow={2.0}
+          shiftX={2.8}
+          shiftY={3.2}
           style={styles.ledgerWrap}
           contentStyle={styles.ledgerInner}
         >
           <View style={styles.ledgerTop}>
             <Text style={[styles.ledgerLabel, { color: palette.text2 }]}>
-              手头一共攒下
+              {t.savedSoFar}
             </Text>
             <InkBox
               fill={palette.wash}
@@ -176,7 +182,7 @@ export function JarsScreen({
               contentStyle={styles.monthBadge}
             >
               <Text style={[styles.monthText, { color: palette.text }]}>
-                本月{' '}
+                {t.thisMonth}{' '}
                 {formatMoney(overallStats.thisMonthNet, currencySymbol, {
                   hidden: hideAmounts,
                   signed: true,
@@ -185,7 +191,12 @@ export function JarsScreen({
             </InkBox>
           </View>
 
-          <Text style={[styles.totalAmount, { color: palette.text }]}>
+          <Text
+            style={[
+              styles.totalAmount,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
             {formatMoney(overallStats.totalSaved, currencySymbol, {
               hidden: hideAmounts,
             })}
@@ -201,14 +212,14 @@ export function JarsScreen({
 
           <View style={styles.ledgerBottom}>
             <Text style={[styles.ledgerSub, { color: palette.text2 }]}>
-              总目标{' '}
+              {t.totalGoal}{' '}
               {formatMoney(overallStats.totalTarget, currencySymbol, {
                 hidden: hideAmounts,
               })}{' '}
               · {Math.round(overallStats.overallProgress * 100)}%
             </Text>
             <InkBtn
-              label="快速存一笔"
+              label={t.quickDeposit}
               palette={palette}
               accent
               small
@@ -219,8 +230,11 @@ export function JarsScreen({
         </InkBox>
 
         <InkSec
-          title="手头的罐子"
-          right={`${overallStats.activeJarCount} 只在攒 · ${overallStats.completedJarCount} 只攒够`}
+          title={t.jarsSection}
+          right={t.activeCount(
+            overallStats.activeJarCount,
+            overallStats.completedJarCount
+          )}
           palette={palette}
           seed={4}
         />
@@ -230,7 +244,7 @@ export function JarsScreen({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {FILTER_TABS.map((tab) => (
+          {filterTabs.map((tab) => (
             <InkChip
               key={tab.key}
               label={`${tab.label} ${counts[tab.key]}`}
@@ -244,21 +258,26 @@ export function JarsScreen({
         {filteredSummaries.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyJarArt palette={palette} size={132} />
-            <Text style={[styles.emptyTitle, { color: palette.text }]}>
+            <Text
+              style={[
+                styles.emptyTitle,
+                { color: palette.text, fontFamily: displayFont },
+              ]}
+            >
               {filter === 'active'
-                ? '桌面上还没有正在攒的罐子'
+                ? t.emptyActive
                 : filter === 'completed'
-                  ? '还没攒满第一只罐子，慢慢来'
+                  ? t.emptyCompleted
                   : filter === 'archived'
-                    ? '没有收起来的旧罐子'
-                    : '摆上你的第一只存钱罐吧'}
+                    ? t.emptyArchived
+                    : t.emptyAll}
             </Text>
             <Text style={[styles.emptySub, { color: palette.text2 }]}>
-              写一个心愿、定一个舒服的数目，剩下的交给时间。
+              {t.emptySub}
             </Text>
             {(filter === 'active' || filter === 'all') && (
               <InkBtn
-                label="摆一只新的存钱罐"
+                label={t.createFirstJar}
                 palette={palette}
                 primary
                 onPress={onCreateJar}
@@ -271,6 +290,7 @@ export function JarsScreen({
               key={summary.jar.id}
               summary={summary}
               palette={palette}
+              lang={lang}
               currencySymbol={currencySymbol}
               hideAmounts={hideAmounts}
               onPress={() => onOpenJar(summary.jar.id)}
@@ -280,25 +300,24 @@ export function JarsScreen({
         )}
       </ScrollView>
 
-      {/* 右下角手绘赤陶圆钮 FAB（按下微颤 3 帧） */}
+      {/* 静态手绘赤陶圆钮 FAB */}
       <Pressable
-        onPressIn={triggerFabPulse}
         onPress={onCreateJar}
-        accessibilityLabel="新建存钱罐"
+        accessibilityLabel="new jar"
         style={({ pressed }) => [
           styles.fabWrap,
-          { transform: [{ scale: pressed ? 0.93 : 1 }] },
+          { transform: [{ scale: pressed ? 0.94 : 1 }] },
         ]}
       >
         <InkBox
           kind="disc"
           fill={palette.cta}
           line={palette.text}
-          strokeWidth={2.2}
-          bow={2.2}
-          shiftX={2.8}
-          shiftY={3.2}
-          seed={4 + fabPulse * 17}
+          strokeWidth={2.5}
+          bow={2.3}
+          shiftX={3}
+          shiftY={3.4}
+          seed={4}
           style={styles.fabDisc}
           contentStyle={styles.fabDisc}
         >
@@ -334,7 +353,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   brandTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 28,
     fontWeight: '500',
   },
@@ -345,7 +363,7 @@ const styles = StyleSheet.create({
   },
   brandSub: {
     fontSize: 12,
-    letterSpacing: 1,
+    letterSpacing: 0.6,
   },
   sayWrap: {
     alignItems: 'flex-end',
@@ -377,7 +395,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   totalAmount: {
-    fontFamily: SERIF_FONT,
     fontSize: 34,
     fontWeight: '600',
     letterSpacing: -0.6,
@@ -405,7 +422,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   emptyTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 18,
     textAlign: 'center',
     marginTop: 10,

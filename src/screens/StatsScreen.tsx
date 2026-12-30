@@ -2,7 +2,8 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSavings } from '../store/SavingsContext';
 import { formatMoney } from '../domain/format';
-import { GAP, SERIF_FONT } from '../theme/tokens';
+import { GAP, getFontFamily } from '../theme/tokens';
+import { STRINGS } from '../i18n/translations';
 import { MonthlyChart } from '../components/MonthlyChart';
 import {
   InkBox,
@@ -12,7 +13,9 @@ import {
 
 export function StatsScreen() {
   const { state, palette, jarSummaries, overallStats } = useSavings();
-  const { currencySymbol, hideAmounts } = state.settings;
+  const { currencySymbol, hideAmounts, language: lang } = state.settings;
+  const t = STRINGS[lang];
+  const displayFont = getFontFamily(lang, 'display');
 
   const activeJarsSorted = [...jarSummaries]
     .filter((s) => s.jar.status === 'active')
@@ -29,56 +32,72 @@ export function StatsScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.kicker, { color: palette.text2 }]}>
-        一点一点攒出来的样子
+        {t.statsKicker}
       </Text>
-      <Text style={[styles.title, { color: palette.text }]}>光景</Text>
+      <Text
+        style={[
+          styles.title,
+          { color: palette.text, fontFamily: displayFont },
+        ]}
+      >
+        {t.statsTitle}
+      </Text>
 
       <View style={styles.metricGrid}>
         <InkBox
           fill={palette.surface}
           line={palette.text}
-          strokeWidth={1.45}
+          strokeWidth={1.9}
           radius={15}
           seed={1}
-          shiftX={2}
-          shiftY={2}
+          shiftX={2.2}
+          shiftY={2.4}
           style={styles.metricWrap}
           contentStyle={styles.metricInner}
         >
           <Text style={[styles.metricLabel, { color: palette.text2 }]}>
-            累计存入
+            {t.totalDeposits}
           </Text>
-          <Text style={[styles.metricVal, { color: palette.sage }]}>
+          <Text
+            style={[
+              styles.metricVal,
+              { color: palette.sage, fontFamily: displayFont },
+            ]}
+          >
             {formatMoney(overallStats.totalDeposits, currencySymbol, {
               hidden: hideAmounts,
             })}
           </Text>
           <Text style={[styles.metricHint, { color: palette.text3 }]}>
-            共 {overallStats.depositCount} 笔
+            {t.entryCount(overallStats.depositCount)}
           </Text>
         </InkBox>
 
         <InkBox
           fill={palette.surface}
           line={palette.text}
-          strokeWidth={1.45}
+          strokeWidth={1.9}
           radius={15}
           seed={2}
-          shiftX={2}
-          shiftY={2}
+          shiftX={2.2}
+          shiftY={2.4}
           style={styles.metricWrap}
           contentStyle={styles.metricInner}
         >
           <Text style={[styles.metricLabel, { color: palette.text2 }]}>
-            累计取出
+            {t.totalWithdrawals}
           </Text>
-          <Text style={[styles.metricVal, { color: palette.danger }]}>
+          <Text
+            style={[
+              styles.metricVal,
+              { color: palette.danger, fontFamily: displayFont },
+            ]}
+          >
             {formatMoney(overallStats.totalWithdrawals, currencySymbol, {
               hidden: hideAmounts,
             })}
           </Text>
           <Text style={[styles.metricHint, { color: palette.text3 }]}>
-            现存{' '}
             {formatMoney(overallStats.totalSaved, currencySymbol, {
               hidden: hideAmounts,
               compact: true,
@@ -89,57 +108,72 @@ export function StatsScreen() {
         <InkBox
           fill={palette.surface}
           line={palette.text}
-          strokeWidth={1.45}
+          strokeWidth={1.9}
           radius={15}
           seed={3}
-          shiftX={2}
-          shiftY={2}
+          shiftX={2.2}
+          shiftY={2.4}
           style={styles.metricWrap}
           contentStyle={styles.metricInner}
         >
           <Text style={[styles.metricLabel, { color: palette.text2 }]}>
-            连续攒钱
+            {t.streak}
           </Text>
-          <Text style={[styles.metricVal, { color: palette.cta }]}>
-            {overallStats.currentStreakDays} 天
+          <Text
+            style={[
+              styles.metricVal,
+              { color: palette.cta, fontFamily: displayFont },
+            ]}
+          >
+            {overallStats.currentStreakDays} {lang === 'en' ? 'd' : '天'}
           </Text>
           <Text style={[styles.metricHint, { color: palette.text3 }]}>
-            不急，细水长流
+            {lang === 'en' ? 'Steady rhythm' : '不急，细水长流'}
           </Text>
         </InkBox>
 
         <InkBox
           fill={palette.surface}
           line={palette.text}
-          strokeWidth={1.45}
+          strokeWidth={1.9}
           radius={15}
           seed={4}
-          shiftX={2}
-          shiftY={2}
+          shiftX={2.2}
+          shiftY={2.4}
           style={styles.metricWrap}
           contentStyle={styles.metricInner}
         >
           <Text style={[styles.metricLabel, { color: palette.text2 }]}>
-            心愿达成
+            {t.goalsReached}
           </Text>
-          <Text style={[styles.metricVal, { color: palette.text }]}>
+          <Text
+            style={[
+              styles.metricVal,
+              { color: palette.text, fontFamily: displayFont },
+            ]}
+          >
             {overallStats.completedJarCount} / {state.jars.length}
           </Text>
           <Text style={[styles.metricHint, { color: palette.text3 }]}>
-            总进度 {Math.round(overallStats.overallProgress * 100)}%
+            {Math.round(overallStats.overallProgress * 100)}%
           </Text>
         </InkBox>
       </View>
 
-      <InkSec title="近半年净攒" right="存入 − 取出" palette={palette} seed={6} />
+      <InkSec
+        title={t.halfYearTrend}
+        right={t.trendRight}
+        palette={palette}
+        seed={6}
+      />
       <InkBox
         fill={palette.surface}
         line={palette.text}
-        strokeWidth={1.5}
+        strokeWidth={2.0}
         radius={16}
         seed={7}
-        shiftX={2.2}
-        shiftY={2.4}
+        shiftX={2.4}
+        shiftY={2.6}
         contentStyle={styles.cardInner}
       >
         <MonthlyChart
@@ -150,7 +184,12 @@ export function StatsScreen() {
         />
       </InkBox>
 
-      <InkSec title="各罐进度" right="按已攒排序" palette={palette} seed={8} />
+      <InkSec
+        title={t.jarDist}
+        right={t.jarDistRight}
+        palette={palette}
+        seed={8}
+      />
       <InkBox
         fill={palette.surface}
         line={palette.text}
@@ -260,7 +299,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontFamily: SERIF_FONT,
     fontSize: 34,
     fontWeight: '500',
     lineHeight: 40,
@@ -282,7 +320,6 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   metricVal: {
-    fontFamily: SERIF_FONT,
     fontSize: 22,
     fontWeight: '600',
     marginBottom: 3,
@@ -304,7 +341,6 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   distName: {
-    fontFamily: SERIF_FONT,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -329,7 +365,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   badgeTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 15,
     fontWeight: '600',
   },

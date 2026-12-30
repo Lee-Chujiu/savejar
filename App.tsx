@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import type { EntryType, SavingsJar } from './src/types/savings';
+import type { AppLanguage, EntryType, SavingsJar } from './src/types/savings';
 import { SavingsProvider, useSavings } from './src/store/SavingsContext';
 import { SkyProvider, useSky } from './src/store/SkyContext';
 import { JarsScreen } from './src/screens/JarsScreen';
@@ -26,15 +26,9 @@ import { InkHair, InkUnder } from './src/ink/InkPrimitives';
 import { InkTabIcon } from './src/ink/InkIllustrations';
 import { CoinDropOverlay, PageFadeSlide } from './src/ink/InkMotion';
 import { formatMoney } from './src/domain/format';
+import { STRINGS } from './src/i18n/translations';
 
 type TabKey = 'jars' | 'ledger' | 'stats' | 'settings';
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'jars', label: '攒罐' },
-  { key: 'ledger', label: '明细' },
-  { key: 'stats', label: '光景' },
-  { key: 'settings', label: '设置' },
-];
 
 function MainApp() {
   const {
@@ -66,18 +60,62 @@ function MainApp() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const lang: AppLanguage = state.settings.language ?? 'zh';
+  const t = STRINGS[lang];
+
+  // 注入开源手写中文字体（霞鹜文楷 LXGW WenKai Screen）与 Anthropic 同款风格开源英文字体（Source Serif 4 + Plus Jakarta Sans + Caveat）
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const id = 'savejar-serif-fonts';
-    if (document.getElementById(id)) return;
-    const link = document.createElement('link');
-    link.id = id;
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap';
-    document.head.appendChild(link);
-    document.title = '攒罐 SaveJar · 纸面攒钱簿';
+
+    const addStylesheet = (id: string, href: string) => {
+      if (document.getElementById(id)) return;
+      const link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.appendChild(link);
+    };
+
+    addStylesheet(
+      'savejar-lxgw-wenkai',
+      'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css'
+    );
+    addStylesheet(
+      'savejar-anthropic-open-fonts',
+      'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Klee+One:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap'
+    );
   }, []);
+
+  // 按当前语言动态切换全局 Web 字体（跳过矢量图标字体）
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.title =
+      lang === 'en'
+        ? 'SaveJar · Paper Savings Journal'
+        : '攒罐 SaveJar · 纸面攒钱簿';
+
+    const styleId = 'savejar-dynamic-font';
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+
+    const baseFont =
+      lang === 'en'
+        ? '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif'
+        : '"LXGW WenKai Screen", "Klee One", "KaiTi", "STKaiti", serif';
+
+    styleEl.textContent = `
+      body, #root, #root input, #root textarea, #root button {
+        font-family: ${baseFont};
+      }
+      #root [dir="auto"]:not([style*="ionicons"]):not([style*="font-family"]) {
+        font-family: ${baseFont};
+      }
+    `;
+  }, [lang]);
 
   const showToast = useCallback(
     (message: string, tone: ToastState['tone'] = 'success') => {
@@ -124,7 +162,7 @@ function MainApp() {
 
   const openEntryModal = (jarId?: string, type: EntryType = 'deposit') => {
     if (state.jars.length === 0) {
-      showToast('先摆上一只存钱罐吧', 'info');
+      showToast(lang === 'en' ? 'Create a jar first' : '先摆上一只存钱罐吧', 'info');
       openCreateJar();
       return;
     }
@@ -143,7 +181,12 @@ function MainApp() {
       } else {
         setSelectedJarId(null);
         setActiveTab('jars');
-        showToast('当前还没有罐子，先切回示例场景试试', 'info');
+        showToast(
+          lang === 'en'
+            ? 'No jars yet — load a sample scenario first'
+            : '当前还没有罐子，先切回示例场景试试',
+          'info'
+        );
       }
       return;
     }
@@ -151,16 +194,46 @@ function MainApp() {
     setActiveTab(screen);
   };
 
+  const handleSelectLanguage = (nextLang: AppLanguage) => {
+    if (nextLang === lang) return;
+    updateSettings({
+      language: nextLang,
+      currencySymbol: nextLang === 'en' ? '$' : '¥',
+    });
+    // 如果当前仍是示例罐子，同步切成对应语言的示例文案，观感更统一
+    const isDefaultDemo = state.jars.every((j) =>
+      ['jar_emergency', 'jar_travel', 'jar_device', 'jar_camera'].includes(j.id)
+    );
+    if (isDefaultDemo && state.jars.length > 0) {
+      const hasCam = state.jars.some((j) => j.id === 'jar_camera');
+      setTimeout(() => {
+        loadScenario(hasCam ? 'celebrate' : 'demo');
+      }, 0);
+    }
+    showToast(
+      nextLang === 'en'
+        ? 'English Edition · Source Serif 4 + Plus Jakarta Sans'
+        : '中文手写版 · 霞鹜文楷',
+      'info'
+    );
+  };
+
   const handleLoadScenario = (scenario: 'demo' | 'celebrate' | 'empty') => {
     loadScenario(scenario);
     setSelectedJarId(null);
     setActiveTab('jars');
     const msg =
-      scenario === 'celebrate'
-        ? '已切换：含攒满罐子的庆祝场景'
-        : scenario === 'empty'
-          ? '已切换：全新安装的空状态'
-          : '已切换：日常 3 只存钱罐场景';
+      lang === 'en'
+        ? scenario === 'celebrate'
+          ? 'Loaded: Goal Reached celebration scene'
+          : scenario === 'empty'
+            ? 'Loaded: Fresh empty desk'
+            : 'Loaded: 3 sample jars'
+        : scenario === 'celebrate'
+          ? '已切换：含攒满罐子的庆祝场景'
+          : scenario === 'empty'
+            ? '已切换：全新安装的空状态'
+            : '已切换：日常 3 只存钱罐场景';
     showToast(msg, 'info');
   };
 
@@ -169,11 +242,18 @@ function MainApp() {
       <View style={[styles.loader, { backgroundColor: palette.bg }]}>
         <ActivityIndicator size="large" color={palette.cta} />
         <Text style={[styles.loaderText, { color: palette.text2 }]}>
-          正在翻开你的纸面攒钱簿…
+          {t.loadingBook}
         </Text>
       </View>
     );
   }
+
+  const tabs: { key: TabKey; label: string }[] = [
+    { key: 'jars', label: t.tabs.jars },
+    { key: 'ledger', label: t.tabs.ledger },
+    { key: 'stats', label: t.tabs.stats },
+    { key: 'settings', label: t.tabs.settings },
+  ];
 
   const pageKey = selectedJarId ? `detail_${selectedJarId}` : activeTab;
 
@@ -219,7 +299,7 @@ function MainApp() {
         <View style={{ backgroundColor: palette.bg }}>
           <InkHair color={palette.text} seed={3} />
           <View style={styles.tabBar}>
-            {TABS.map((tab, idx) => {
+            {tabs.map((tab, idx) => {
               const active = activeTab === tab.key;
               return (
                 <Pressable
@@ -269,13 +349,21 @@ function MainApp() {
               targetDate: values.targetDate,
               note: values.note,
             });
-            showToast(`已改好「${values.name}」`);
+            showToast(
+              lang === 'en'
+                ? `Updated "${values.name}"`
+                : `已改好「${values.name}」`
+            );
           } else {
             createJar(values);
             if (values.initialAmount && values.initialAmount > 0) {
               setCoinBurstId((n) => n + 1);
             }
-            showToast(`摆上了一只新罐子「${values.name}」`);
+            showToast(
+              lang === 'en'
+                ? `Added jar "${values.name}"`
+                : `摆上了一只新罐子「${values.name}」`
+            );
           }
           setJarFormVisible(false);
         }}
@@ -292,13 +380,16 @@ function MainApp() {
         onSubmit={(values) => {
           addEntry(values);
           const jarName =
-            state.jars.find((j) => j.id === values.jarId)?.name ?? '存钱罐';
-          const verb = values.type === 'deposit' ? '存入' : '取出';
+            state.jars.find((j) => j.id === values.jarId)?.name ??
+            (lang === 'en' ? 'Jar' : '存钱罐');
+          const amt = formatMoney(values.amount, state.settings.currencySymbol);
           if (values.type === 'deposit') {
             setCoinBurstId((n) => n + 1);
           }
           showToast(
-            `已向「${jarName}」${verb} ${formatMoney(values.amount, state.settings.currencySymbol)}`
+            lang === 'en'
+              ? `${values.type === 'deposit' ? 'Dropped' : 'Withdrew'} ${amt} · ${jarName}`
+              : `已向「${jarName}」${values.type === 'deposit' ? '存入' : '取出'} ${amt}`
           );
           setEntryModalVisible(false);
         }}
@@ -309,15 +400,17 @@ function MainApp() {
   return (
     <PreviewStudio
       palette={palette}
+      lang={lang}
       themeMode={state.settings.themeMode}
       activeScreen={selectedJarId ? 'detail' : activeTab}
       skyOverride={skyOverride}
       skyIsNight={effectiveNow.night}
+      onSelectLanguage={handleSelectLanguage}
       onSelectTheme={(mode) => updateSettings({ themeMode: mode })}
       onSetSkyOverride={setSkyOverride}
       onTriggerCoinBurst={() => {
         setCoinBurstId((n) => n + 1);
-        showToast('叮当，金币落进罐里了！');
+        showToast(t.coinBurstToast);
       }}
       onLoadScenario={handleLoadScenario}
       onJumpScreen={handleJumpScreen}

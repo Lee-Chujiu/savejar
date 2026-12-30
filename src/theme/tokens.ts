@@ -1,4 +1,7 @@
 import { Platform } from 'react-native';
+import type { AppLanguage } from '../types/savings';
+
+export type { AppLanguage };
 
 export interface ThemePalette {
   isDark: boolean;
@@ -75,8 +78,42 @@ export const DARK_PALETTE: ThemePalette = {
   dangerSoft: '#3B2622',
 };
 
+/**
+ * 字体栈：
+ * - 中文版：采用 GitHub 开源「霞鹜文楷 LXGW WenKai Screen」，告别冷冰冰印刷体，呈现温暖的手写活人感。
+ * - 英文版：采用开源界最贴近 Anthropic Serif / Sans 的组合 —— Source Serif 4 (Adobe SIL OFL) + Plus Jakarta Sans (SIL OFL)，对话气泡配 Caveat 手写笔迹。
+ */
+export function getFontFamily(
+  lang: AppLanguage,
+  role: 'display' | 'body' | 'hand' = 'body'
+): string | undefined {
+  if (Platform.OS !== 'web') {
+    if (role === 'display' || role === 'hand') {
+      return Platform.OS === 'ios' ? 'Georgia' : 'serif';
+    }
+    return undefined;
+  }
+
+  if (lang === 'en') {
+    if (role === 'display') {
+      return '"Source Serif 4", "Literata", Georgia, serif';
+    }
+    if (role === 'hand') {
+      return '"Caveat", "Klee One", "Source Serif 4", cursive, serif';
+    }
+    return '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+  }
+
+  // zh：全站温润手写文楷感
+  if (role === 'hand') {
+    return '"LXGW WenKai Screen", "Klee One", "KaiTi", "STKaiti", serif';
+  }
+  return '"LXGW WenKai Screen", "Source Serif 4", "Klee One", "KaiTi", "STKaiti", serif';
+}
+
+// 保留默认导出兼容旧引用（默认走温润文楷 + Source Serif 4）
 export const SERIF_FONT = Platform.select({
-  web: '"Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif',
+  web: '"LXGW WenKai Screen", "Source Serif 4", "Klee One", Georgia, serif',
   ios: 'Georgia',
   android: 'serif',
   default: 'serif',
@@ -90,7 +127,7 @@ export const GAP = {
   xl: 36,
 };
 
-/** 7 种低饱和大地色，浅色深色纸面通用（对齐 family-menu 大地色系） */
+/** 8 种低饱和大地色，浅色深色纸面通用 */
 export const JAR_COLOR_PRESETS = [
   '#C65D3B', // 赤陶
   '#6E8575', // 鼠尾草绿
@@ -102,7 +139,6 @@ export const JAR_COLOR_PRESETS = [
   '#8C624A', // 胡桃棕
 ];
 
-/** 存钱罐的文字印记（一个简洁汉字或小符号，印在手绘色块里，像家族头像一样克制耐看） */
 export const JAR_GLYPH_PRESETS = [
   '备',
   '旅',
@@ -139,10 +175,10 @@ export const WITHDRAW_NOTE_PRESETS = [
 ];
 
 export const CURRENCY_OPTIONS = [
-  { symbol: '¥', label: '人民币 ¥' },
-  { symbol: '$', label: '美元 $' },
-  { symbol: 'HK$', label: '港币 HK$' },
-  { symbol: 'NT$', label: '新台币 NT$' },
-  { symbol: '€', label: '欧元 €' },
-  { symbol: '£', label: '英镑 £' },
+  { symbol: '¥', label: '¥ CNY' },
+  { symbol: '$', label: '$ USD' },
+  { symbol: 'HK$', label: 'HK$' },
+  { symbol: 'NT$', label: 'NT$' },
+  { symbol: '€', label: '€ EUR' },
+  { symbol: '£', label: '£ GBP' },
 ];

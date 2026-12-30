@@ -10,7 +10,11 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import {
+  getFontFamily,
+  type AppLanguage,
+  type ThemePalette,
+} from '../theme/tokens';
 import {
   SKY_LABELS,
   type SkyKind,
@@ -41,10 +45,12 @@ const WEATHER_PREVIEW_LIST: SkyKind[] = [
 
 export interface PreviewStudioProps {
   palette: ThemePalette;
+  lang: AppLanguage;
   themeMode: 'system' | 'light' | 'dark';
   activeScreen: string;
   skyOverride: SkyOverride | null;
   skyIsNight: boolean;
+  onSelectLanguage: (lang: AppLanguage) => void;
   onSelectTheme: (mode: 'light' | 'dark') => void;
   onSetSkyOverride: (override: SkyOverride | null) => void;
   onTriggerCoinBurst: () => void;
@@ -57,10 +63,12 @@ export interface PreviewStudioProps {
 
 export function PreviewStudio({
   palette,
+  lang,
   themeMode,
   activeScreen,
   skyOverride,
   skyIsNight,
+  onSelectLanguage,
   onSelectTheme,
   onSetSkyOverride,
   onTriggerCoinBurst,
@@ -109,17 +117,42 @@ export function PreviewStudio({
       <Text style={[styles.panelKicker, { color: palette.text2 }]}>
         SAVEJAR · LIVE PREVIEW STUDIO
       </Text>
-      <Text style={[styles.panelTitle, { color: palette.text }]}>
-        攒罐桌面预览台
+      <Text
+        style={[
+          styles.panelTitle,
+          { color: palette.text, fontFamily: getFontFamily(lang, 'display') },
+        ]}
+      >
+        {lang === 'en' ? 'SaveJar Preview Studio' : '攒罐桌面预览台'}
       </Text>
       <Text style={[styles.panelDesc, { color: palette.text2 }]}>
-        直接在这里试玩手绘动态效果与实时天气窗。点窗子还能看 7 天预报和搜任意城市。
+        {lang === 'en'
+          ? 'Try the animated sky window, static pencil ink borders, and switch between English (Source Serif 4 + Plus Jakarta Sans) and handwritten Chinese.'
+          : '窗外是 4fps 手绘掉帧天气窗，其余边框为静态变宽铅笔线。可一键切换中文手写版（霞鹜文楷）与英文版（Anthropic 同款风格开源字体）。'}
       </Text>
 
       <InkHair color={palette.line} seed={3} style={{ marginVertical: 12 }} />
 
       <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
-        窗外天气即时试玩（动态效果）
+        {lang === 'en' ? 'Language & Typography' : '语言与字体风格'}
+      </Text>
+      <View style={styles.chipRow}>
+        <InkChip
+          label="中文 · 霞鹜文楷手写"
+          on={lang === 'zh'}
+          palette={palette}
+          onPress={() => onSelectLanguage('zh')}
+        />
+        <InkChip
+          label="English · Anthropic Serif"
+          on={lang === 'en'}
+          palette={palette}
+          onPress={() => onSelectLanguage('en')}
+        />
+      </View>
+
+      <Text style={[styles.sectionLabel, { color: palette.text2 }]}>
+        {lang === 'en' ? 'Window Weather (Live Stop-Motion)' : '窗外天气即时试玩（掉帧动态）'}
       </Text>
       <View style={styles.chipRow}>
         <InkChip
@@ -351,6 +384,18 @@ export function PreviewStudio({
                 ]}
               >
                 {compactPanelOpen ? '收起预览台' : '预览台控制台'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => onSelectLanguage(lang === 'zh' ? 'en' : 'zh')}
+              style={[
+                styles.compactPill,
+                { backgroundColor: palette.tape },
+              ]}
+            >
+              <Text style={[styles.compactPillText, { color: palette.text }]}>
+                {lang === 'zh' ? '切英文版 EN' : '切中文版 中'}
               </Text>
             </Pressable>
 
@@ -721,7 +766,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   panelTitle: {
-    fontFamily: SERIF_FONT,
     fontSize: 25,
     fontWeight: '600',
     marginBottom: 6,

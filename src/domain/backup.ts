@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   currencySymbol: '¥',
   themeMode: 'system',
   hideAmounts: false,
+  language: 'zh',
 };
 
 export function createBackupPayload(state: SavingsDataState): BackupPayload {
@@ -132,6 +133,7 @@ export function parseAndValidateBackup(rawJson: string): BackupPayload {
         ? rawSettings.themeMode
         : DEFAULT_SETTINGS.themeMode,
     hideAmounts: Boolean(rawSettings.hideAmounts),
+    language: rawSettings.language === 'en' ? 'en' : 'zh',
   };
 
   return {

@@ -293,27 +293,30 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetToSampleData = useCallback(() => {
-    const sample = createSampleData();
-    commitState((prev) => ({
-      ...sample,
-      settings: prev.settings,
-    }));
+    commitState((prev) => {
+      const sample = createSampleData(undefined, prev.settings.language);
+      return {
+        ...sample,
+        settings: prev.settings,
+      };
+    });
   }, [commitState]);
 
   const loadScenario = useCallback(
     (scenario: 'demo' | 'celebrate' | 'empty') => {
-      if (scenario === 'empty') {
-        commitState((prev) => ({ jars: [], entries: [], settings: prev.settings }));
-        return;
-      }
-      const next =
-        scenario === 'celebrate'
-          ? createCelebrationSampleData()
-          : createSampleData();
-      commitState((prev) => ({
-        ...next,
-        settings: prev.settings,
-      }));
+      commitState((prev) => {
+        if (scenario === 'empty') {
+          return { jars: [], entries: [], settings: prev.settings };
+        }
+        const next =
+          scenario === 'celebrate'
+            ? createCelebrationSampleData(undefined, prev.settings.language)
+            : createSampleData(undefined, prev.settings.language);
+        return {
+          ...next,
+          settings: prev.settings,
+        };
+      });
     },
     [commitState]
   );
