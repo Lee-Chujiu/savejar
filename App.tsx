@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import type { EntryType, SavingsJar } from './src/types/savings';
 import { SavingsProvider, useSavings } from './src/store/SavingsContext';
 import { JarsScreen } from './src/screens/JarsScreen';
@@ -21,35 +20,18 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { JarFormModal } from './src/components/JarFormModal';
 import { EntryModal } from './src/components/EntryModal';
 import { ToastBanner, type ToastState } from './src/components/ToastBanner';
+import { PreviewStudio } from './src/preview/PreviewStudio';
+import { InkHair, InkUnder } from './src/ink/InkPrimitives';
+import { InkTabIcon } from './src/ink/InkIllustrations';
 import { formatMoney } from './src/domain/format';
 
 type TabKey = 'jars' | 'ledger' | 'stats' | 'settings';
 
-const TABS: {
-  key: TabKey;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  activeIcon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  { key: 'jars', label: '存钱罐', icon: 'wallet-outline', activeIcon: 'wallet' },
-  {
-    key: 'ledger',
-    label: '明细',
-    icon: 'receipt-outline',
-    activeIcon: 'receipt',
-  },
-  {
-    key: 'stats',
-    label: '统计',
-    icon: 'bar-chart-outline',
-    activeIcon: 'bar-chart',
-  },
-  {
-    key: 'settings',
-    label: '设置',
-    icon: 'settings-outline',
-    activeIcon: 'settings',
-  },
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'jars', label: '攒罐' },
+  { key: 'ledger', label: '明细' },
+  { key: 'stats', label: '光景' },
+  { key: 'settings', label: '设置' },
 ];
 
 function MainApp() {
@@ -61,6 +43,8 @@ function MainApp() {
     createJar,
     updateJar,
     addEntry,
+    updateSettings,
+    loadScenario,
   } = useSavings();
 
   const [activeTab, setActiveTab] = useState<TabKey>('jars');
@@ -76,13 +60,27 @@ function MainApp() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 在 Web 端按需加载衬线字体（离线时无缝降级到系统宋体/Georgia）
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const id = 'savejar-serif-fonts';
+    if (document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap';
+    document.head.appendChild(link);
+    document.title = '攒罐 SaveJar · 纸面攒钱簿';
+  }, []);
+
   const showToast = useCallback(
     (message: string, tone: ToastState['tone'] = 'success') => {
       setToast({ message, tone });
       if (toastTimer.current) clearTimeout(toastTimer.current);
       toastTimer.current = setTimeout(() => {
         setToast(null);
-      }, 2800);
+      }, 2400);
     },
     []
   );
@@ -121,7 +119,7 @@ function MainApp() {
 
   const openEntryModal = (jarId?: string, type: EntryType = 'deposit') => {
     if (state.jars.length === 0) {
-      showToast('请先创建一个存钱罐', 'info');
+      showToast('先摆上一只存钱罐吧', 'info');
       openCreateJar();
       return;
     }
@@ -130,72 +128,88 @@ function MainApp() {
     setEntryModalVisible(true);
   };
 
+  const handleJumpScreen = (
+    screen: 'jars' | 'detail' | 'ledger' | 'stats' | 'settings'
+  ) => {
+    if (screen === 'detail') {
+      const firstId = state.jars[0]?.id ?? null;
+      if (firstId) {
+        setSelectedJarId(firstId);
+      } else {
+        setSelectedJarId(null);
+        setActiveTab('jars');
+        showToast('当前还没有罐子，先切回示例场景试试', 'info');
+      }
+      return;
+    }
+    setSelectedJarId(null);
+    setActiveTab(screen);
+  };
+
+  const handleLoadScenario = (scenario: 'demo' | 'celebrate' | 'empty') => {
+    loadScenario(scenario);
+    setSelectedJarId(null);
+    setActiveTab('jars');
+    const msg =
+      scenario === 'celebrate'
+        ? '已切换：含攒满罐子的庆祝场景'
+        : scenario === 'empty'
+          ? '已切换：全新安装的空状态'
+          : '已切换：日常 3 只存钱罐场景';
+    showToast(msg, 'info');
+  };
+
   if (!ready) {
     return (
-      <View style={[styles.loader, { backgroundColor: palette.background }]}>
-        <ActivityIndicator size="large" color={palette.primary} />
-        <Text style={[styles.loaderText, { color: palette.textMuted }]}>
-          正在加载本地存钱罐...
+      <View style={[styles.loader, { backgroundColor: palette.bg }]}>
+        <ActivityIndicator size="large" color={palette.cta} />
+        <Text style={[styles.loaderText, { color: palette.text2 }]}>
+          正在翻开你的纸面攒钱簿…
         </Text>
       </View>
     );
   }
 
-  return (
-    <View
-      style={[
-        styles.outerShell,
-        { backgroundColor: Platform.OS === 'web' ? palette.surfaceMuted : palette.background },
-      ]}
+  const appContent = (
+    <SafeAreaView
+      style={[styles.appFrame, { backgroundColor: palette.bg }]}
+      edges={Platform.OS === 'web' ? [] : ['top', 'bottom']}
     >
-      <SafeAreaView
-        style={[
-          styles.appFrame,
-          { backgroundColor: palette.background, borderColor: palette.border },
-        ]}
-        edges={['top', 'bottom']}
-      >
-        <StatusBar style={palette.isDark ? 'light' : 'dark'} />
-        <ToastBanner toast={toast} />
+      <StatusBar style={palette.isDark ? 'light' : 'dark'} />
+      <ToastBanner toast={toast} palette={palette} />
 
-        <View style={styles.screenArea}>
-          {selectedJarId ? (
-            <JarDetailScreen
-              jarId={selectedJarId}
-              onBack={() => setSelectedJarId(null)}
-              onEditJar={openEditJar}
-              onOpenEntry={(id, type) => openEntryModal(id, type)}
-              onToast={showToast}
-            />
-          ) : activeTab === 'jars' ? (
-            <JarsScreen
-              onOpenJar={(id) => setSelectedJarId(id)}
-              onCreateJar={openCreateJar}
-              onQuickDeposit={(id) => openEntryModal(id, 'deposit')}
-            />
-          ) : activeTab === 'ledger' ? (
-            <LedgerScreen
-              onAddEntry={() => openEntryModal(undefined, 'deposit')}
-              onToast={showToast}
-            />
-          ) : activeTab === 'stats' ? (
-            <StatsScreen />
-          ) : (
-            <SettingsScreen onToast={showToast} />
-          )}
-        </View>
+      <View style={styles.screenArea}>
+        {selectedJarId ? (
+          <JarDetailScreen
+            jarId={selectedJarId}
+            onBack={() => setSelectedJarId(null)}
+            onEditJar={openEditJar}
+            onOpenEntry={(id, type) => openEntryModal(id, type)}
+            onToast={showToast}
+          />
+        ) : activeTab === 'jars' ? (
+          <JarsScreen
+            onOpenJar={(id) => setSelectedJarId(id)}
+            onCreateJar={openCreateJar}
+            onQuickDeposit={(id) => openEntryModal(id, 'deposit')}
+          />
+        ) : activeTab === 'ledger' ? (
+          <LedgerScreen
+            onAddEntry={() => openEntryModal(undefined, 'deposit')}
+            onToast={showToast}
+          />
+        ) : activeTab === 'stats' ? (
+          <StatsScreen />
+        ) : (
+          <SettingsScreen onToast={showToast} />
+        )}
+      </View>
 
-        {!selectedJarId && (
-          <View
-            style={[
-              styles.tabBar,
-              {
-                backgroundColor: palette.tabBarBg,
-                borderTopColor: palette.border,
-              },
-            ]}
-          >
-            {TABS.map((tab) => {
+      {!selectedJarId && (
+        <View style={{ backgroundColor: palette.bg }}>
+          <InkHair color={palette.text} seed={3} />
+          <View style={styles.tabBar}>
+            {TABS.map((tab, idx) => {
               const active = activeTab === tab.key;
               return (
                 <Pressable
@@ -203,75 +217,90 @@ function MainApp() {
                   onPress={() => setActiveTab(tab.key)}
                   style={styles.tabItem}
                 >
-                  <Ionicons
-                    name={active ? tab.activeIcon : tab.icon}
-                    size={21}
-                    color={active ? palette.primary : palette.textMuted}
-                  />
+                  <InkTabIcon name={tab.key} active={active} palette={palette} />
                   <Text
                     style={[
                       styles.tabLabel,
                       {
-                        color: active ? palette.primary : palette.textMuted,
-                        fontWeight: active ? '700' : '500',
+                        color: active ? palette.text : palette.text2,
+                        fontWeight: active ? '600' : '400',
                       },
                     ]}
                   >
                     {tab.label}
                   </Text>
+                  <InkUnder
+                    on={active}
+                    width={24}
+                    color={palette.accent}
+                    seed={idx + 2}
+                  />
                 </Pressable>
               );
             })}
           </View>
-        )}
+        </View>
+      )}
 
-        <JarFormModal
-          visible={jarFormVisible}
-          palette={palette}
-          currencySymbol={state.settings.currencySymbol}
-          editingJar={editingJar}
-          onClose={() => setJarFormVisible(false)}
-          onSubmit={(values) => {
-            if (editingJar) {
-              updateJar({
-                id: editingJar.id,
-                name: values.name,
-                icon: values.icon,
-                color: values.color,
-                targetAmount: values.targetAmount,
-                targetDate: values.targetDate,
-                note: values.note,
-              });
-              showToast(`已更新「${values.name}」`);
-            } else {
-              createJar(values);
-              showToast(`已创建存钱罐「${values.name}」`);
-            }
-            setJarFormVisible(false);
-          }}
-        />
+      <JarFormModal
+        visible={jarFormVisible}
+        palette={palette}
+        currencySymbol={state.settings.currencySymbol}
+        editingJar={editingJar}
+        onClose={() => setJarFormVisible(false)}
+        onSubmit={(values) => {
+          if (editingJar) {
+            updateJar({
+              id: editingJar.id,
+              name: values.name,
+              icon: values.icon,
+              color: values.color,
+              targetAmount: values.targetAmount,
+              targetDate: values.targetDate,
+              note: values.note,
+            });
+            showToast(`已改好「${values.name}」`);
+          } else {
+            createJar(values);
+            showToast(`摆上了一只新罐子「${values.name}」`);
+          }
+          setJarFormVisible(false);
+        }}
+      />
 
-        <EntryModal
-          visible={entryModalVisible}
-          palette={palette}
-          currencySymbol={state.settings.currencySymbol}
-          jarSummaries={jarSummaries}
-          initialJarId={entryJarId}
-          initialType={entryType}
-          onClose={() => setEntryModalVisible(false)}
-          onSubmit={(values) => {
-            addEntry(values);
-            const jarName =
-              state.jars.find((j) => j.id === values.jarId)?.name ?? '存钱罐';
-            const verb = values.type === 'deposit' ? '存入' : '取出';
-            showToast(
-              `已向「${jarName}」${verb} ${formatMoney(values.amount, state.settings.currencySymbol)}`
-            );
-            setEntryModalVisible(false);
-          }}
-        />
-      </SafeAreaView>
-    </View>
+      <EntryModal
+        visible={entryModalVisible}
+        palette={palette}
+        currencySymbol={state.settings.currencySymbol}
+        jarSummaries={jarSummaries}
+        initialJarId={entryJarId}
+        initialType={entryType}
+        onClose={() => setEntryModalVisible(false)}
+        onSubmit={(values) => {
+          addEntry(values);
+          const jarName =
+            state.jars.find((j) => j.id === values.jarId)?.name ?? '存钱罐';
+          const verb = values.type === 'deposit' ? '存入' : '取出';
+          showToast(
+            `已向「${jarName}」${verb} ${formatMoney(values.amount, state.settings.currencySymbol)}`
+          );
+          setEntryModalVisible(false);
+        }}
+      />
+    </SafeAreaView>
+  );
+
+  return (
+    <PreviewStudio
+      palette={palette}
+      themeMode={state.settings.themeMode}
+      activeScreen={selectedJarId ? 'detail' : activeTab}
+      onSelectTheme={(mode) => updateSettings({ themeMode: mode })}
+      onLoadScenario={handleLoadScenario}
+      onJumpScreen={handleJumpScreen}
+    >
+      {appContent}
+    </PreviewStudio>
   );
 }
 
@@ -286,16 +315,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  outerShell: {
-    flex: 1,
-    alignItems: 'center',
-  },
   appFrame: {
     flex: 1,
     width: '100%',
-    maxWidth: Platform.OS === 'web' ? 480 : undefined,
-    borderLeftWidth: Platform.OS === 'web' ? 1 : 0,
-    borderRightWidth: Platform.OS === 'web' ? 1 : 0,
   },
   loader: {
     flex: 1,
@@ -304,22 +326,21 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loaderText: {
-    fontSize: 13,
+    fontSize: 13.5,
   },
   screenArea: {
     flex: 1,
   },
   tabBar: {
     flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingTop: 6,
+    paddingBottom: 4,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 1,
   },
   tabLabel: {
     fontSize: 11,

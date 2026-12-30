@@ -11,7 +11,16 @@ import { Ionicons } from '@expo/vector-icons';
 import type { EntryType, SavingsEntry } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
 import { formatFriendlyDate, formatMoney, roundMoney } from '../domain/format';
+import { GAP, SERIF_FONT } from '../theme/tokens';
 import { ConfirmModal } from '../components/ConfirmModal';
+import {
+  InkBox,
+  InkBtn,
+  InkChip,
+  InkGlyphDisc,
+  InkHair,
+  InkSec,
+} from '../ink/InkPrimitives';
 
 interface LedgerScreenProps {
   onAddEntry: () => void;
@@ -66,84 +75,72 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: palette.background }]}
+      style={[styles.container, { backgroundColor: palette.bg }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: palette.text }]}>攒钱明细</Text>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-            共 {state.entries.length} 笔存取记录
+          <Text style={[styles.kicker, { color: palette.text2 }]}>
+            共 {state.entries.length} 笔存取流水
           </Text>
+          <Text style={[styles.title, { color: palette.text }]}>明细</Text>
         </View>
-        <Pressable
-          onPress={onAddEntry}
+        <InkBtn
+          label="记一笔"
+          palette={palette}
+          accent
+          small
           disabled={state.jars.length === 0}
-          style={[
-            styles.addBtn,
-            { backgroundColor: palette.primary },
-            state.jars.length === 0 && { opacity: 0.5 },
-          ]}
-        >
-          <Ionicons name="add" size={18} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>记一笔</Text>
-        </Pressable>
+          onPress={onAddEntry}
+        />
       </View>
 
-      <View
-        style={[
-          styles.searchBox,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
+      <InkBox
+        fill={palette.surface}
+        line={palette.pen}
+        strokeWidth={1.3}
+        radius={13}
+        seed={10}
+        shiftX={0}
+        shiftY={0}
+        style={{ marginBottom: 14 }}
+        contentStyle={styles.searchInner}
       >
-        <Ionicons name="search-outline" size={17} color={palette.textMuted} />
+        <Ionicons name="search-outline" size={17} color={palette.text2} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="搜索备注、存钱罐或日期..."
-          placeholderTextColor={palette.textMuted}
+          placeholder="翻一翻备注、罐子或日期..."
+          placeholderTextColor={palette.text3}
           style={[styles.searchInput, { color: palette.text }]}
         />
         {query ? (
           <Pressable onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={17} color={palette.textMuted} />
+            <Ionicons name="close-circle" size={17} color={palette.text2} />
           </Pressable>
         ) : null}
-      </View>
+      </InkBox>
 
       <View style={styles.typeRow}>
-        {(
-          [
-            { key: 'all', label: '全部类型' },
-            { key: 'deposit', label: '仅存入' },
-            { key: 'withdraw', label: '仅取出' },
-          ] as const
-        ).map((item) => {
-          const active = typeFilter === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setTypeFilter(item.key)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? palette.text : palette.surface,
-                  borderColor: active ? palette.text : palette.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  { color: active ? palette.background : palette.textSecondary },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+        <InkChip
+          label="全部"
+          on={typeFilter === 'all'}
+          palette={palette}
+          onPress={() => setTypeFilter('all')}
+        />
+        <InkChip
+          label="只看存入"
+          on={typeFilter === 'deposit'}
+          palette={palette}
+          onPress={() => setTypeFilter('deposit')}
+        />
+        <InkChip
+          label="只看取出"
+          on={typeFilter === 'withdraw'}
+          palette={palette}
+          onPress={() => setTypeFilter('withdraw')}
+        />
       </View>
 
       {state.jars.length > 0 && (
@@ -152,148 +149,73 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.jarFilterRow}
         >
-          <Pressable
+          <InkChip
+            label="所有罐子"
+            on={jarFilter === 'all'}
+            palette={palette}
             onPress={() => setJarFilter('all')}
-            style={[
-              styles.chip,
-              {
-                backgroundColor:
-                  jarFilter === 'all' ? palette.primarySoft : palette.surface,
-                borderColor:
-                  jarFilter === 'all' ? palette.primary : palette.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                {
-                  color:
-                    jarFilter === 'all'
-                      ? palette.primary
-                      : palette.textSecondary,
-                },
-              ]}
-            >
-              全部存钱罐
-            </Text>
-          </Pressable>
-          {state.jars.map((jar) => {
-            const active = jarFilter === jar.id;
-            return (
-              <Pressable
-                key={jar.id}
-                onPress={() => setJarFilter(jar.id)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active
-                      ? `${jar.color}1E`
-                      : palette.surface,
-                    borderColor: active ? jar.color : palette.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? jar.color : palette.textSecondary },
-                  ]}
-                >
-                  {jar.icon} {jar.name}
-                </Text>
-              </Pressable>
-            );
-          })}
+          />
+          {state.jars.map((jar) => (
+            <InkChip
+              key={jar.id}
+              label={`${jar.icon} · ${jar.name}`}
+              on={jarFilter === jar.id}
+              palette={palette}
+              onPress={() => setJarFilter(jar.id)}
+            />
+          ))}
         </ScrollView>
       )}
 
       {grouped.length === 0 ? (
-        <View
-          style={[
-            styles.emptyBox,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
-        >
-          <Text style={styles.emptyIcon}>🧾</Text>
+        <View style={styles.emptyBox}>
           <Text style={[styles.emptyTitle, { color: palette.text }]}>
-            没有符合条件的记录
+            这一页还是空的
           </Text>
-          <Text style={[styles.emptySub, { color: palette.textMuted }]}>
-            调整筛选条件或记录一笔新的攒钱吧。
+          <Text style={[styles.emptySub, { color: palette.text2 }]}>
+            换个条件找找，或者顺手记一笔新的攒钱。
           </Text>
         </View>
       ) : (
-        grouped.map((group) => (
-          <View key={group.date} style={styles.groupBlock}>
-            <View style={styles.groupHeader}>
-              <Text style={[styles.groupDate, { color: palette.textSecondary }]}>
-                {formatFriendlyDate(group.date)} · {group.date}
-              </Text>
-              <Text
-                style={[
-                  styles.groupNet,
-                  {
-                    color:
-                      group.net >= 0 ? palette.primary : palette.danger,
-                  },
-                ]}
-              >
-                日净变动{' '}
-                {formatMoney(group.net, currencySymbol, {
-                  hidden: hideAmounts,
-                  signed: true,
-                })}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.groupCard,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            >
-              {group.items.map((entry, idx) => {
-                const jar = jarMap.get(entry.jarId);
-                const isDeposit = entry.type === 'deposit';
-                return (
-                  <View
-                    key={entry.id}
-                    style={[
-                      styles.row,
-                      idx > 0 && {
-                        borderTopWidth: 1,
-                        borderTopColor: palette.border,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.rowIcon,
-                        {
-                          backgroundColor: `${jar?.color ?? palette.primary}1A`,
-                        },
-                      ]}
-                    >
-                      <Text style={{ fontSize: 18 }}>{jar?.icon ?? '💰'}</Text>
-                    </View>
+        grouped.map((group, gIdx) => (
+          <View key={group.date}>
+            <InkSec
+              title={`${formatFriendlyDate(group.date)} · ${group.date}`}
+              right={formatMoney(group.net, currencySymbol, {
+                hidden: hideAmounts,
+                signed: true,
+              })}
+              palette={palette}
+              seed={gIdx + 2}
+              style={{ marginTop: gIdx === 0 ? 12 : 22, marginBottom: 4 }}
+            />
+            {group.items.map((entry, idx) => {
+              const jar = jarMap.get(entry.jarId);
+              const isDeposit = entry.type === 'deposit';
+              return (
+                <View key={entry.id}>
+                  <View style={styles.row}>
+                    <InkGlyphDisc
+                      glyph={jar?.icon ?? '罐'}
+                      color={jar?.color ?? palette.sage}
+                      palette={palette}
+                      size={36}
+                    />
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.rowTitle, { color: palette.text }]}>
                         {jar?.name ?? '存钱罐'}
                       </Text>
                       <Text
-                        style={[styles.rowSub, { color: palette.textMuted }]}
+                        style={[styles.rowSub, { color: palette.text2 }]}
                         numberOfLines={1}
                       >
-                        {entry.note || (isDeposit ? '存入攒钱' : '取出使用')}
+                        {entry.note || (isDeposit ? '存入一笔' : '取出一笔')}
                       </Text>
                     </View>
                     <Text
                       style={[
                         styles.rowAmount,
-                        {
-                          color: isDeposit ? palette.primary : palette.danger,
-                        },
+                        { color: isDeposit ? palette.sage : palette.danger },
                       ]}
                     >
                       {formatMoney(
@@ -305,18 +227,21 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
                     <Pressable
                       onPress={() => setDeletingId(entry.id)}
                       hitSlop={8}
-                      style={{ paddingLeft: 4 }}
+                      style={{ paddingLeft: 6 }}
                     >
                       <Ionicons
                         name="trash-outline"
                         size={15}
-                        color={palette.textMuted}
+                        color={palette.text3}
                       />
                     </Pressable>
                   </View>
-                );
-              })}
-            </View>
+                  {idx < group.items.length - 1 && (
+                    <InkHair color={palette.line} seed={idx + 5} />
+                  )}
+                </View>
+              );
+            })}
           </View>
         ))
       )}
@@ -324,15 +249,15 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
       <ConfirmModal
         visible={Boolean(deletingId)}
         palette={palette}
-        title="删除记录"
-        message="删除后对应存钱罐的余额和统计会自动更新。"
-        confirmLabel="删除"
+        title="抹掉这笔记录？"
+        message="删掉之后，对应存钱罐的余额和统计都会自动重新算好。"
+        confirmLabel="删掉"
         destructive
         onCancel={() => setDeletingId(null)}
         onConfirm={() => {
           if (deletingId) {
             deleteEntry(deletingId);
-            onToast('已删除该笔记录', 'info');
+            onToast('已抹掉这笔记录', 'info');
           }
           setDeletingId(null);
         }}
@@ -346,45 +271,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingBottom: 28,
+    paddingHorizontal: GAP.page,
+    paddingTop: 18,
+    paddingBottom: 32,
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 18,
+  },
+  kicker: {
+    fontSize: 12,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 34,
+    fontWeight: '500',
+    lineHeight: 40,
   },
-  subtitle: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 13,
-    height: 38,
-    borderRadius: 12,
-  },
-  addBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  searchBox: {
+  searchInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 42,
-    marginBottom: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
   },
   searchInput: {
     flex: 1,
@@ -392,89 +304,44 @@ const styles = StyleSheet.create({
   },
   typeRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
     marginBottom: 10,
   },
   jarFilterRow: {
-    gap: 8,
-    paddingBottom: 14,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    gap: 10,
+    paddingVertical: 3,
+    paddingBottom: 10,
   },
   emptyBox: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 28,
     alignItems: 'center',
-    marginTop: 8,
-  },
-  emptyIcon: {
-    fontSize: 36,
-    marginBottom: 8,
+    paddingVertical: 40,
   },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
+    fontFamily: SERIF_FONT,
+    fontSize: 18,
+    marginBottom: 6,
   },
   emptySub: {
-    fontSize: 13,
-  },
-  groupBlock: {
-    marginBottom: 14,
-  },
-  groupHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 4,
-  },
-  groupDate: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  groupNet: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  groupCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
+    fontSize: 13.5,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 12,
+    paddingVertical: 13,
   },
   rowTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 16,
+    fontWeight: '600',
   },
   rowSub: {
-    fontSize: 12,
+    fontSize: 12.5,
     marginTop: 2,
   },
   rowAmount: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

@@ -27,7 +27,10 @@ import {
   computeOverallStats,
 } from '../domain/calculations';
 import { createId, getTodayDateString, roundMoney } from '../domain/format';
-import { createSampleData } from '../domain/sampleData';
+import {
+  createCelebrationSampleData,
+  createSampleData,
+} from '../domain/sampleData';
 import {
   DEFAULT_WEBDAV_CONFIG,
   loadSavingsData,
@@ -84,6 +87,7 @@ interface SavingsContextValue {
     mode: 'replace' | 'merge'
   ) => { jarCount: number; entryCount: number };
   resetToSampleData: () => void;
+  loadScenario: (scenario: 'demo' | 'celebrate' | 'empty') => void;
   clearAllData: () => void;
   updateWebDavConfig: (config: WebDavConfig) => Promise<void>;
 }
@@ -296,6 +300,24 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [commitState]);
 
+  const loadScenario = useCallback(
+    (scenario: 'demo' | 'celebrate' | 'empty') => {
+      if (scenario === 'empty') {
+        commitState((prev) => ({ jars: [], entries: [], settings: prev.settings }));
+        return;
+      }
+      const next =
+        scenario === 'celebrate'
+          ? createCelebrationSampleData()
+          : createSampleData();
+      commitState((prev) => ({
+        ...next,
+        settings: prev.settings,
+      }));
+    },
+    [commitState]
+  );
+
   const clearAllData = useCallback(() => {
     commitState((prev) => ({
       jars: [],
@@ -346,6 +368,7 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       importBackupJson,
       resetToSampleData,
+      loadScenario,
       clearAllData,
       updateWebDavConfig,
     }),
@@ -365,6 +388,7 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       importBackupJson,
       resetToSampleData,
+      loadScenario,
       clearAllData,
       updateWebDavConfig,
     ]

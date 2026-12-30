@@ -12,6 +12,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -42,16 +43,47 @@ jobs:
       - name: Expo prebuild (Android)
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Configure persistent release signing & version
+        env:
+          SAVEJAR_KEYSTORE_BASE64: ${{ secrets.SAVEJAR_KEYSTORE_BASE64 }}
+          SAVEJAR_KEYSTORE_PASSWORD: ${{ secrets.SAVEJAR_KEYSTORE_PASSWORD }}
+          SAVEJAR_KEY_ALIAS: ${{ secrets.SAVEJAR_KEY_ALIAS }}
+          SAVEJAR_VERSION_CODE: ${{ github.run_number }}
+          SAVEJAR_VERSION_NAME: 0.1.${{ github.run_number }}
+        run: |
+          if [ -z "$SAVEJAR_KEYSTORE_BASE64" ] || [ -z "$SAVEJAR_KEYSTORE_PASSWORD" ]; then
+            echo "::error::缺少固定签名证书 Secrets (SAVEJAR_KEYSTORE_BASE64 / SAVEJAR_KEYSTORE_PASSWORD)，为防止新版覆盖失败，终止打包。"
+            exit 1
+          fi
+          echo "$SAVEJAR_KEYSTORE_BASE64" | base64 --decode > android/app/savejar-release.p12
+          node scripts/configure-android-signing.mjs
+
       - name: Build Android Release APK
         working-directory: android
+        env:
+          SAVEJAR_KEYSTORE_PASSWORD: ${{ secrets.SAVEJAR_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
 
+      - name: Verify APK signature matches fixed keystore
+        env:
+          SAVEJAR_KEYSTORE_PASSWORD: ${{ secrets.SAVEJAR_KEYSTORE_PASSWORD }}
+          SAVEJAR_KEY_ALIAS: ${{ secrets.SAVEJAR_KEY_ALIAS }}
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          EXPECTED_SHA=$(keytool -list -v -storetype PKCS12 -keystore android/app/savejar-release.p12 -alias "${SAVEJAR_KEY_ALIAS:-savejar}" -storepass "$SAVEJAR_KEYSTORE_PASSWORD" | grep -i "SHA256:" | head -1 | sed -E 's/.*SHA256:\s*//I' | tr -d ': ' | tr '[:upper:]' '[:lower:]')
+          echo "Expected certificate SHA-256: $EXPECTED_SHA"
+          "${TOOLS}aapt2" dump badging "$APK" | grep '^package:'
+          "${TOOLS}apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -qi "$EXPECTED_SHA" certs.txt || { echo "::error::APK 签名与固定证书不匹配，拒绝发布！"; exit 1; }
+
       - name: Prepare APK artifact
         run: |
-          VERSION="${GITHUB_REF_NAME:-dev}"
+          VERSION="v0.1.${GITHUB_RUN_NUMBER}"
           cp android/app/build/outputs/apk/release/app-release.apk "SaveJar-${VERSION}.apk"
+          echo "RELEASE_VERSION=${VERSION}" >> "$GITHUB_ENV"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -59,9 +91,10 @@ jobs:
           name: SaveJar-Android-APK
           path: SaveJar-*.apk
 
-      - name: Publish GitHub Release on version tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: SaveJar-*.apk
-          generate_release_notes: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_VERSION" "SaveJar-${RELEASE_VERSION}.apk" \
+            --title "攒罐 SaveJar ${RELEASE_VERSION}" \
+            --notes "下载下方 SaveJar-${RELEASE_VERSION}.apk 即可安装。本包使用固定发布证书签名且版本号自动递增，后续新版可直接覆盖安装，无需卸载、保留本地数据。"

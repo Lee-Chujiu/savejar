@@ -24,6 +24,13 @@ import {
   buildWebDavUrls,
   encodeUtf8Base64,
 } from '../src/services/webdav';
+import {
+  buildInkBrushPath,
+  buildInkDiscPath,
+  buildInkRingPath,
+  buildInkRulePath,
+} from '../src/ink/inkPath';
+import { pickHomeSay } from '../src/say/lines';
 import type { SavingsDataState, SavingsEntry, SavingsJar } from '../src/types/savings';
 
 const SAMPLE_JAR: SavingsJar = {
@@ -179,4 +186,25 @@ test('WebDAV URL builder and UTF-8 Base64 encoder work properly', () => {
     'https://dav.jianguoyun.com/dav/SaveJar/backups/my%20backup.json'
   );
   assert.equal(encodeUtf8Base64('user:pass'), 'dXNlcjpwYXNz');
+});
+
+test('hand-drawn ink path generators and warm home say lines produce valid outputs', () => {
+  const ring = buildInkRingPath(180, 64, 14, 5);
+  assert.ok(ring.startsWith('M') && ring.endsWith('Z'));
+  const disc = buildInkDiscPath(48, 3);
+  assert.ok(disc.startsWith('M') && disc.endsWith('Z'));
+  const brush = buildInkBrushPath(120, 40, 9);
+  assert.ok(brush.startsWith('M') && brush.endsWith('Z'));
+  const rule = buildInkRulePath(240, 2);
+  assert.ok(rule.startsWith('M'));
+
+  const emptySay = pickHomeSay({ totalSaved: 0, completedCount: 0, activeCount: 0 });
+  assert.ok(emptySay.includes('第一只'));
+  const activeSay = pickHomeSay({
+    totalSaved: 5000,
+    completedCount: 0,
+    activeCount: 2,
+    now: new Date(2026, 11, 30, 9, 0),
+  });
+  assert.ok(activeSay.length > 4);
 });

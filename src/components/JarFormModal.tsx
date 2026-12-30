@@ -10,11 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import type { SavingsJar } from '../types/savings';
 import {
   JAR_COLOR_PRESETS,
-  JAR_ICON_PRESETS,
+  JAR_GLYPH_PRESETS,
+  SERIF_FONT,
   type ThemePalette,
 } from '../theme/tokens';
 import {
@@ -22,6 +22,13 @@ import {
   getTodayDateString,
   isValidDateString,
 } from '../domain/format';
+import {
+  InkBox,
+  InkBtn,
+  InkChip,
+  InkGlyphDisc,
+  InkHair,
+} from '../ink/InkPrimitives';
 
 export interface JarFormValues {
   name: string;
@@ -43,10 +50,10 @@ interface JarFormModalProps {
 }
 
 const DEADLINE_PRESETS = [
-  { label: '1个月', months: 1 },
-  { label: '3个月', months: 3 },
-  { label: '半年', months: 6 },
-  { label: '1年', months: 12 },
+  { label: '1个月后', months: 1 },
+  { label: '3个月后', months: 3 },
+  { label: '半年后', months: 6 },
+  { label: '1年后', months: 12 },
 ];
 
 export function JarFormModal({
@@ -58,7 +65,7 @@ export function JarFormModal({
   onSubmit,
 }: JarFormModalProps) {
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState(JAR_ICON_PRESETS[0]);
+  const [icon, setIcon] = useState(JAR_GLYPH_PRESETS[0]);
   const [color, setColor] = useState(JAR_COLOR_PRESETS[0]);
   const [targetAmountText, setTargetAmountText] = useState('');
   const [initialAmountText, setInitialAmountText] = useState('');
@@ -78,7 +85,7 @@ export function JarFormModal({
       setNote(editingJar.note ?? '');
     } else {
       setName('');
-      setIcon(JAR_ICON_PRESETS[0]);
+      setIcon(JAR_GLYPH_PRESETS[0]);
       setColor(JAR_COLOR_PRESETS[0]);
       setTargetAmountText('');
       setInitialAmountText('');
@@ -91,26 +98,26 @@ export function JarFormModal({
   const handleSave = () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('请填写存钱罐名称');
+      setError('先给这只存钱罐起个名字吧');
       return;
     }
     const target = Number(targetAmountText.replace(/,/g, ''));
     if (!Number.isFinite(target) || target <= 0) {
-      setError('请填写大于 0 的目标金额');
+      setError('目标金额需要大于 0');
       return;
     }
     let initialAmount: number | undefined;
     if (!editingJar && initialAmountText.trim()) {
       const parsedInitial = Number(initialAmountText.replace(/,/g, ''));
       if (!Number.isFinite(parsedInitial) || parsedInitial < 0) {
-        setError('初始存入金额格式不正确');
+        setError('初始存入金额格式不对');
         return;
       }
       if (parsedInitial > 0) initialAmount = parsedInitial;
     }
     const trimmedDate = targetDate.trim();
     if (trimmedDate && !isValidDateString(trimmedDate)) {
-      setError('目标日期格式应为 YYYY-MM-DD（例如 2027-06-30）');
+      setError('日期格式应为 YYYY-MM-DD（如 2027-06-30）');
       return;
     }
 
@@ -139,51 +146,41 @@ export function JarFormModal({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.bg, borderColor: palette.text },
           ]}
         >
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: palette.text }]}>
-              {editingJar ? '编辑存钱罐' : '新建目标存钱罐'}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color={palette.textSecondary} />
-            </Pressable>
+          <View style={styles.handleWrap}>
+            <View
+              style={[styles.handle, { backgroundColor: palette.pen }]}
+            />
           </View>
+          <Text style={[styles.title, { color: palette.text }]}>
+            {editingJar ? '改一改这只罐子' : '摆一只新的存钱罐'}
+          </Text>
+          <InkHair color={palette.line} seed={4} style={{ marginHorizontal: 22 }} />
 
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.formBody}
           >
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              图标
-            </Text>
-            <View style={styles.iconGrid}>
-              {JAR_ICON_PRESETS.map((emoji) => {
-                const selected = icon === emoji;
-                return (
-                  <Pressable
-                    key={emoji}
-                    onPress={() => setIcon(emoji)}
-                    style={[
-                      styles.iconChip,
-                      {
-                        backgroundColor: selected
-                          ? `${color}22`
-                          : palette.surfaceMuted,
-                        borderColor: selected ? color : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text style={styles.iconEmoji}>{emoji}</Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.previewRow}>
+              <InkGlyphDisc
+                glyph={icon}
+                color={color}
+                palette={palette}
+                size={54}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.previewName, { color: palette.text }]}>
+                  {name.trim() || '给心愿起个名字'}
+                </Text>
+                <Text style={[styles.previewSub, { color: palette.text2 }]}>
+                  挑一个顺眼的大地色和单字印记
+                </Text>
+              </View>
             </View>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              主题色
-            </Text>
+            <Text style={[styles.label, { color: palette.text2 }]}>颜料色</Text>
             <View style={styles.colorRow}>
               {JAR_COLOR_PRESETS.map((c) => {
                 const selected = color === c;
@@ -194,7 +191,7 @@ export function JarFormModal({
                     style={[
                       styles.colorDotWrap,
                       {
-                        borderColor: selected ? c : 'transparent',
+                        borderColor: selected ? palette.text : 'transparent',
                       },
                     ]}
                   >
@@ -204,130 +201,181 @@ export function JarFormModal({
               })}
             </View>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              存钱罐名称 *
-            </Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="例如：应急备用金、日本旅行、换新手机"
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <Text style={[styles.label, { color: palette.text2 }]}>罐身印字</Text>
+            <View style={styles.glyphGrid}>
+              {JAR_GLYPH_PRESETS.map((g) => {
+                const selected = icon === g;
+                return (
+                  <Pressable
+                    key={g}
+                    onPress={() => setIcon(g)}
+                    style={({ pressed }) => ({
+                      transform: [{ scale: pressed ? 0.94 : 1 }],
+                    })}
+                  >
+                    <InkBox
+                      kind="disc"
+                      fill={selected ? color : palette.soft}
+                      line={selected ? palette.text : undefined}
+                      strokeWidth={1.5}
+                      seed={g.charCodeAt(0)}
+                      shiftX={selected ? 1.5 : 0}
+                      shiftY={selected ? 1.5 : 0}
+                      style={styles.glyphBtn}
+                      contentStyle={styles.glyphInner}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: SERIF_FONT,
+                          fontSize: 16,
+                          color: selected ? palette.onCta : palette.text,
+                          fontWeight: '600',
+                        }}
+                      >
+                        {g}
+                      </Text>
+                    </InkBox>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              目标金额 ({currencySymbol}) *
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              存钱罐叫什么 *
             </Text>
-            <TextInput
-              value={targetAmountText}
-              onChangeText={setTargetAmountText}
-              keyboardType="decimal-pad"
-              placeholder="例如：10000"
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={12}
+              shiftX={0}
+              shiftY={0}
+            >
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="比如：应急备用金、秋日远行、换新电脑"
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
+
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              想攒多少 ({currencySymbol}) *
+            </Text>
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={15}
+              shiftX={0}
+              shiftY={0}
+            >
+              <TextInput
+                value={targetAmountText}
+                onChangeText={setTargetAmountText}
+                keyboardType="decimal-pad"
+                placeholder="例如 10000"
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
 
             {!editingJar && (
               <>
-                <Text style={[styles.label, { color: palette.textSecondary }]}>
-                  初始已有金额 ({currencySymbol})（可选）
+                <Text style={[styles.label, { color: palette.text2 }]}>
+                  手头已经有了多少 ({currencySymbol})（可选）
                 </Text>
-                <TextInput
-                  value={initialAmountText}
-                  onChangeText={setInitialAmountText}
-                  keyboardType="decimal-pad"
-                  placeholder="0（会自动记为第一笔初始存入）"
-                  placeholderTextColor={palette.textMuted}
-                  style={[
-                    styles.input,
-                    {
-                      color: palette.text,
-                      backgroundColor: palette.surfaceMuted,
-                      borderColor: palette.border,
-                    },
-                  ]}
-                />
+                <InkBox
+                  fill={palette.surface}
+                  line={palette.pen}
+                  strokeWidth={1.2}
+                  radius={12}
+                  seed={18}
+                  shiftX={0}
+                  shiftY={0}
+                >
+                  <TextInput
+                    value={initialAmountText}
+                    onChangeText={setInitialAmountText}
+                    keyboardType="decimal-pad"
+                    placeholder="填了会顺手记为第一笔「初始存入」"
+                    placeholderTextColor={palette.text3}
+                    style={[styles.input, { color: palette.text }]}
+                  />
+                </InkBox>
               </>
             )}
 
             <View style={styles.labelRow}>
-              <Text style={[styles.label, { color: palette.textSecondary }]}>
-                预计达成日期（可选）
+              <Text style={[styles.label, { color: palette.text2 }]}>
+                预计什么时候攒够（可选）
               </Text>
               {targetDate ? (
                 <Pressable onPress={() => setTargetDate('')}>
-                  <Text style={[styles.clearLink, { color: palette.textMuted }]}>
-                    清除日期
+                  <Text style={[styles.clearLink, { color: palette.text2 }]}>
+                    清空日期
                   </Text>
                 </Pressable>
               ) : null}
             </View>
             <View style={styles.presetRow}>
-              {DEADLINE_PRESETS.map((p) => (
-                <Pressable
-                  key={p.label}
-                  onPress={() =>
-                    setTargetDate(
-                      addMonthsToDateString(getTodayDateString(), p.months)
-                    )
-                  }
-                  style={[
-                    styles.presetChip,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
-                  <Text style={[styles.presetText, { color: palette.text }]}>
-                    {p.label}后
-                  </Text>
-                </Pressable>
-              ))}
+              {DEADLINE_PRESETS.map((p) => {
+                const candidate = addMonthsToDateString(
+                  getTodayDateString(),
+                  p.months
+                );
+                return (
+                  <InkChip
+                    key={p.label}
+                    label={p.label}
+                    on={targetDate === candidate}
+                    palette={palette}
+                    onPress={() => setTargetDate(candidate)}
+                  />
+                );
+              })}
             </View>
-            <TextInput
-              value={targetDate}
-              onChangeText={setTargetDate}
-              placeholder="YYYY-MM-DD（设置后自动计算每日建议攒钱额）"
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={21}
+              shiftX={0}
+              shiftY={0}
+            >
+              <TextInput
+                value={targetDate}
+                onChangeText={setTargetDate}
+                placeholder="YYYY-MM-DD（填好会自动算每天该放多少）"
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              心愿备注（可选）
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              写一句给自己的话（可选）
             </Text>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="写一句鼓励自己的话或资金用途..."
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={25}
+              shiftX={0}
+              shiftY={0}
+            >
+              <TextInput
+                value={note}
+                onChangeText={setNote}
+                placeholder="比如：攒够再买，拆箱才踏实"
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
 
             {error ? (
               <Text style={[styles.errorText, { color: palette.danger }]}>
@@ -337,14 +385,21 @@ export function JarFormModal({
           </ScrollView>
 
           <View style={styles.footer}>
-            <Pressable
+            <InkBtn
+              label="取消"
+              palette={palette}
+              big
+              onPress={onClose}
+              style={{ flex: 1 }}
+            />
+            <InkBtn
+              label={editingJar ? '保存修改' : '摆上桌面'}
+              palette={palette}
+              big
+              accent
               onPress={handleSave}
-              style={[styles.submitBtn, { backgroundColor: color }]}
-            >
-              <Text style={styles.submitText}>
-                {editingJar ? '保存修改' : '创建存钱罐'}
-              </Text>
-            </Pressable>
+              style={{ flex: 1.4 }}
+            />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -355,39 +410,62 @@ export function JarFormModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.48)',
+    backgroundColor: 'rgba(25,25,24,0.42)',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
   sheet: {
     width: '100%',
-    maxWidth: 520,
+    maxWidth: 460,
     maxHeight: '90%',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingTop: 18,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    paddingTop: 10,
   },
-  header: {
-    flexDirection: 'row',
+  handleWrap: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
+    marginBottom: 8,
+  },
+  handle: {
+    width: 38,
+    height: 4,
+    borderRadius: 99,
+    opacity: 0.45,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 21,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 10,
   },
   formBody: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingBottom: 16,
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  previewName: {
+    fontFamily: SERIF_FONT,
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  previewSub: {
+    fontSize: 12,
+    marginTop: 2,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    marginTop: 12,
+    fontWeight: '500',
+    marginTop: 14,
     marginBottom: 8,
   },
   labelRow: {
@@ -397,24 +475,9 @@ const styles = StyleSheet.create({
   },
   clearLink: {
     fontSize: 12,
-    marginTop: 12,
+    marginTop: 14,
     marginBottom: 8,
-  },
-  iconGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  iconChip: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconEmoji: {
-    fontSize: 20,
+    textDecorationLine: 'underline',
   },
   colorRow: {
     flexDirection: 'row',
@@ -425,7 +488,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 999,
-    borderWidth: 2,
+    borderWidth: 1.8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -434,45 +497,41 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 999,
   },
+  glyphGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  glyphBtn: {
+    width: 38,
+    height: 38,
+  },
+  glyphInner: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   presetRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 10,
     flexWrap: 'wrap',
   },
-  presetChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  presetText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   input: {
-    borderRadius: 12,
-    borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
     fontSize: 15,
   },
   errorText: {
     fontSize: 13,
     marginTop: 10,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footer: {
+    flexDirection: 'row',
+    gap: 12,
     padding: 16,
-    paddingHorizontal: 20,
-  },
-  submitBtn: {
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    paddingHorizontal: 22,
   },
 });

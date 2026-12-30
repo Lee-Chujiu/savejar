@@ -1,12 +1,7 @@
 import React from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import type { ThemePalette } from '../theme/tokens';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { SERIF_FONT, type ThemePalette } from '../theme/tokens';
+import { InkBox, InkBtn } from '../ink/InkPrimitives';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -25,8 +20,8 @@ export function ConfirmModal({
   palette,
   title,
   message,
-  confirmLabel = '确认',
-  cancelLabel = '取消',
+  confirmLabel = '确定',
+  cancelLabel = '再想想',
   destructive = false,
   onConfirm,
   onCancel,
@@ -39,45 +34,40 @@ export function ConfirmModal({
       onRequestClose={onCancel}
     >
       <View style={styles.backdrop}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.sheet}
+          line={palette.text}
+          strokeWidth={1.8}
+          radius={18}
+          seed={19}
+          shiftX={2.5}
+          shiftY={3}
+          style={styles.cardWrap}
+          contentStyle={styles.card}
         >
           <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
-          <Text style={[styles.message, { color: palette.textSecondary }]}>
+          <Text style={[styles.message, { color: palette.text2 }]}>
             {message}
           </Text>
           <View style={styles.actions}>
-            <Pressable
+            <InkBtn
+              label={cancelLabel}
+              palette={palette}
               onPress={onCancel}
-              style={[
-                styles.button,
-                { backgroundColor: palette.surfaceMuted },
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: palette.text }]}>
-                {cancelLabel}
-              </Text>
-            </Pressable>
-            <Pressable
+              small
+              style={{ flex: 1 }}
+            />
+            <InkBtn
+              label={confirmLabel}
+              palette={palette}
               onPress={onConfirm}
-              style={[
-                styles.button,
-                {
-                  backgroundColor: destructive
-                    ? palette.danger
-                    : palette.primary,
-                },
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>
-                {confirmLabel}
-              </Text>
-            </Pressable>
+              primary={!destructive}
+              danger={destructive}
+              small
+              style={{ flex: 1 }}
+            />
           </View>
-        </View>
+        </InkBox>
       </View>
     </Modal>
   );
@@ -86,40 +76,31 @@ export function ConfirmModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.48)',
+    backgroundColor: 'rgba(25,25,24,0.38)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
-  card: {
+  cardWrap: {
     width: '100%',
-    maxWidth: 380,
-    borderRadius: 20,
-    borderWidth: 1,
+    maxWidth: 360,
+  },
+  card: {
     padding: 22,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 8,
+    fontFamily: SERIF_FONT,
+    fontSize: 20,
+    fontWeight: '600',
+    marginBottom: 10,
   },
   message: {
     fontSize: 14,
-    lineHeight: 21,
-    marginBottom: 20,
+    lineHeight: 22,
+    marginBottom: 22,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
-    justifyContent: 'flex-end',
-  },
-  button: {
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-  },
-  buttonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    gap: 12,
   },
 });

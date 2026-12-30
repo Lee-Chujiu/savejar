@@ -11,35 +11,35 @@ export function createSampleData(todayStr: string = getTodayDateString()): Savin
       {
         id: 'jar_emergency',
         name: '应急备用金',
-        icon: '🛡️',
-        color: '#15803D',
+        icon: '备',
+        color: '#6E8575',
         targetAmount: 20000,
         targetDate: addMonthsToDateString(todayStr, 8),
-        note: '覆盖 3-6 个月基本生活开销，给自己一份底气',
+        note: '留出几个月的生活底气，风吹过来也不慌',
         status: 'active',
         createdAt: nowIso,
         updatedAt: nowIso,
       },
       {
         id: 'jar_travel',
-        name: '秋日旅行基金',
-        icon: '✈️',
-        color: '#0369A1',
+        name: '秋日远行',
+        icon: '旅',
+        color: '#5E748A',
         targetAmount: 6000,
         targetDate: addMonthsToDateString(todayStr, 4),
-        note: '机票、酒店和沿途美食预算',
+        note: '车票、小旅馆和路上想吃的那家馆子',
         status: 'active',
         createdAt: nowIso,
         updatedAt: nowIso,
       },
       {
         id: 'jar_device',
-        name: '换新数码装备',
-        icon: '💻',
-        color: '#B45309',
+        name: '换新电脑',
+        icon: '器',
+        color: '#B88A44',
         targetAmount: 4500,
         targetDate: addMonthsToDateString(todayStr, 3),
-        note: '不透支消费，攒够再下单',
+        note: '不透支消费，攒够了再稳稳下单',
         status: 'active',
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -70,7 +70,7 @@ export function createSampleData(todayStr: string = getTodayDateString()): Savin
         type: 'deposit',
         amount: 2000,
         date: addDaysToDateString(todayStr, -30),
-        note: '季度奖金分出一部分',
+        note: '奖金分出来的一份',
         createdAt: nowIso,
       },
       {
@@ -88,7 +88,7 @@ export function createSampleData(todayStr: string = getTodayDateString()): Savin
         type: 'deposit',
         amount: 1200,
         date: addDaysToDateString(todayStr, -12),
-        note: '闲置回血',
+        note: '闲置出手回血',
         createdAt: nowIso,
       },
       {
@@ -100,6 +100,52 @@ export function createSampleData(todayStr: string = getTodayDateString()): Savin
         note: '日常零钱转入',
         createdAt: nowIso,
       },
+    ],
+  };
+}
+
+export function createCelebrationSampleData(
+  todayStr: string = getTodayDateString()
+): SavingsDataState {
+  const base = createSampleData(todayStr);
+  const nowIso = new Date().toISOString();
+  return {
+    ...base,
+    jars: [
+      {
+        id: 'jar_camera',
+        name: '胶片相机',
+        icon: '梦',
+        color: '#C65D3B',
+        targetAmount: 3200,
+        targetDate: addDaysToDateString(todayStr, 14),
+        note: '终于攒够了，这周末去店里试机',
+        status: 'active',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      ...base.jars,
+    ],
+    entries: [
+      {
+        id: 'entry_cel_1',
+        jarId: 'jar_camera',
+        type: 'deposit',
+        amount: 2200,
+        date: addDaysToDateString(todayStr, -20),
+        note: '前两个月结余',
+        createdAt: nowIso,
+      },
+      {
+        id: 'entry_cel_2',
+        jarId: 'jar_camera',
+        type: 'deposit',
+        amount: 1000,
+        date: todayStr,
+        note: '补齐最后一块拼图',
+        createdAt: nowIso,
+      },
+      ...base.entries,
     ],
   };
 }

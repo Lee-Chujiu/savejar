@@ -10,11 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { EntryType, JarSummary } from '../types/savings';
 import {
   DEPOSIT_NOTE_PRESETS,
+  SERIF_FONT,
   WITHDRAW_NOTE_PRESETS,
   type ThemePalette,
 } from '../theme/tokens';
@@ -25,6 +25,12 @@ import {
   isValidDateString,
   roundMoney,
 } from '../domain/format';
+import {
+  InkBox,
+  InkBtn,
+  InkChip,
+  InkHair,
+} from '../ink/InkPrimitives';
 
 export interface EntryFormValues {
   jarId: string;
@@ -93,12 +99,12 @@ export function EntryModal({
 
   const handleSave = () => {
     if (!selectedJarId) {
-      setError('请先创建一个存钱罐');
+      setError('先摆上一只存钱罐吧');
       return;
     }
     const parsed = Number(amountText.replace(/,/g, ''));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('请输入大于 0 的金额');
+      setError('填一个大于 0 的数字');
       return;
     }
     const trimmedDate = date.trim();
@@ -122,7 +128,6 @@ export function EntryModal({
 
   const isDeposit = type === 'deposit';
   const notePresets = isDeposit ? DEPOSIT_NOTE_PRESETS : WITHDRAW_NOTE_PRESETS;
-  const accent = isDeposit ? palette.primary : palette.danger;
 
   return (
     <Modal
@@ -138,142 +143,111 @@ export function EntryModal({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+            { backgroundColor: palette.bg, borderColor: palette.text },
           ]}
         >
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: palette.text }]}>
-              {isDeposit ? '存入一笔' : '取出一笔'}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color={palette.textSecondary} />
-            </Pressable>
+          <View style={styles.handleWrap}>
+            <View
+              style={[styles.handle, { backgroundColor: palette.pen }]}
+            />
           </View>
+          <Text style={[styles.title, { color: palette.text }]}>
+            {isDeposit ? '往罐里存一笔' : '从罐里取一笔'}
+          </Text>
+          <InkHair color={palette.line} seed={8} style={{ marginHorizontal: 22 }} />
 
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.body}
           >
-            <View
-              style={[
-                styles.segmentWrap,
-                { backgroundColor: palette.surfaceMuted },
-              ]}
-            >
-              <Pressable
+            <View style={styles.modeRow}>
+              <InkChip
+                label="存入攒钱"
+                on={isDeposit}
+                palette={palette}
                 onPress={() => setType('deposit')}
-                style={[
-                  styles.segmentBtn,
-                  isDeposit && { backgroundColor: palette.primary },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: isDeposit ? '#FFFFFF' : palette.textSecondary },
-                  ]}
-                >
-                  + 存入攒钱
-                </Text>
-              </Pressable>
-              <Pressable
+              />
+              <InkChip
+                label="取出使用"
+                on={!isDeposit}
+                palette={palette}
                 onPress={() => setType('withdraw')}
-                style={[
-                  styles.segmentBtn,
-                  !isDeposit && { backgroundColor: palette.danger },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: !isDeposit ? '#FFFFFF' : palette.textSecondary },
-                  ]}
-                >
-                  - 取出使用
-                </Text>
-              </Pressable>
+              />
             </View>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              选择存钱罐
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              哪一只罐子
             </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.jarChips}
+              contentContainerStyle={styles.chipRow}
             >
-              {selectableJars.map((summary) => {
-                const selected = summary.jar.id === selectedJarId;
-                return (
-                  <Pressable
-                    key={summary.jar.id}
-                    onPress={() => setSelectedJarId(summary.jar.id)}
-                    style={[
-                      styles.jarChip,
-                      {
-                        backgroundColor: selected
-                          ? `${summary.jar.color}20`
-                          : palette.surfaceMuted,
-                        borderColor: selected
-                          ? summary.jar.color
-                          : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text style={styles.jarChipIcon}>{summary.jar.icon}</Text>
-                    <Text
-                      style={[
-                        styles.jarChipText,
-                        { color: selected ? palette.text : palette.textSecondary },
-                      ]}
-                    >
-                      {summary.jar.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {selectableJars.map((summary) => (
+                <InkChip
+                  key={summary.jar.id}
+                  label={`${summary.jar.icon} · ${summary.jar.name}`}
+                  on={summary.jar.id === selectedJarId}
+                  palette={palette}
+                  onPress={() => setSelectedJarId(summary.jar.id)}
+                />
+              ))}
             </ScrollView>
 
             <View style={styles.amountHeaderRow}>
-              <Text style={[styles.label, { color: palette.textSecondary }]}>
+              <Text style={[styles.label, { color: palette.text2 }]}>
                 金额 ({currencySymbol})
               </Text>
               {currentJarSummary && (
-                <Text style={[styles.balanceHint, { color: palette.textMuted }]}>
-                  当前已攒{' '}
+                <Text style={[styles.balanceHint, { color: palette.text2 }]}>
+                  罐里已有{' '}
                   {formatMoney(currentJarSummary.savedAmount, currencySymbol)}
                 </Text>
               )}
             </View>
-            <TextInput
-              value={amountText}
-              onChangeText={setAmountText}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.amountInput,
-                {
-                  color: accent,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.text}
+              strokeWidth={1.5}
+              radius={14}
+              seed={14}
+              shiftX={1.5}
+              shiftY={1.5}
+            >
+              <TextInput
+                value={amountText}
+                onChangeText={setAmountText}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                placeholderTextColor={palette.text3}
+                style={[
+                  styles.amountInput,
+                  { color: isDeposit ? palette.cta : palette.danger },
+                ]}
+              />
+            </InkBox>
 
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((val) => (
                 <Pressable
                   key={val}
                   onPress={() => handleQuickAdd(val)}
-                  style={[
-                    styles.quickChip,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
+                  style={({ pressed }) => ({
+                    transform: [{ scale: pressed ? 0.95 : 1 }],
+                  })}
                 >
-                  <Text style={[styles.quickChipText, { color: palette.text }]}>
-                    +{val}
-                  </Text>
+                  <InkBox
+                    fill={palette.soft}
+                    radius={12}
+                    seed={val}
+                    shiftX={0}
+                    shiftY={0}
+                    contentStyle={styles.quickChipInner}
+                  >
+                    <Text style={[styles.quickChipText, { color: palette.text }]}>
+                      +{val}
+                    </Text>
+                  </InkBox>
                 </Pressable>
               ))}
               {isDeposit &&
@@ -283,34 +257,39 @@ export function EntryModal({
                     onPress={() =>
                       setAmountText(String(currentJarSummary.remainingAmount))
                     }
-                    style={[
-                      styles.quickChip,
-                      { backgroundColor: palette.accentSoft },
-                    ]}
                   >
-                    <Text
-                      style={[styles.quickChipText, { color: palette.accent }]}
+                    <InkBox
+                      fill={palette.tape}
+                      radius={12}
+                      seed={99}
+                      shiftX={0}
+                      shiftY={0}
+                      contentStyle={styles.quickChipInner}
                     >
-                      补齐剩余 ({currentJarSummary.remainingAmount})
-                    </Text>
+                      <Text
+                        style={[styles.quickChipText, { color: palette.text }]}
+                      >
+                        刚好凑满 ({currentJarSummary.remainingAmount})
+                      </Text>
+                    </InkBox>
                   </Pressable>
                 )}
             </View>
 
             <View style={styles.dateHeaderRow}>
-              <Text style={[styles.label, { color: palette.textSecondary }]}>
-                日期
-              </Text>
+              <Text style={[styles.label, { color: palette.text2 }]}>日期</Text>
               <View style={styles.dateQuickBtns}>
-                <Pressable
-                  onPress={() => setDate(getTodayDateString())}
-                  style={[
-                    styles.dateQuickBtn,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
+                <Pressable onPress={() => setDate(getTodayDateString())}>
                   <Text
-                    style={[styles.dateQuickText, { color: palette.textSecondary }]}
+                    style={[
+                      styles.dateLink,
+                      {
+                        color:
+                          date === getTodayDateString()
+                            ? palette.cta
+                            : palette.text2,
+                      },
+                    ]}
                   >
                     今天
                   </Text>
@@ -319,75 +298,73 @@ export function EntryModal({
                   onPress={() =>
                     setDate(addDaysToDateString(getTodayDateString(), -1))
                   }
-                  style={[
-                    styles.dateQuickBtn,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
                 >
                   <Text
-                    style={[styles.dateQuickText, { color: palette.textSecondary }]}
+                    style={[
+                      styles.dateLink,
+                      {
+                        color:
+                          date === addDaysToDateString(getTodayDateString(), -1)
+                            ? palette.cta
+                            : palette.text2,
+                      },
+                    ]}
                   >
                     昨天
                   </Text>
                 </Pressable>
               </View>
             </View>
-            <TextInput
-              value={date}
-              onChangeText={setDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={22}
+              shiftX={0}
+              shiftY={0}
+            >
+              <TextInput
+                value={date}
+                onChangeText={setDate}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
 
-            <Text style={[styles.label, { color: palette.textSecondary }]}>
-              备注（可选）
+            <Text style={[styles.label, { color: palette.text2 }]}>
+              顺手记一句（可选）
             </Text>
             <View style={styles.quickRow}>
               {notePresets.map((tag) => (
-                <Pressable
+                <InkChip
                   key={tag}
+                  label={tag}
+                  on={note === tag}
+                  palette={palette}
                   onPress={() => setNote(tag)}
-                  style={[
-                    styles.quickChip,
-                    {
-                      backgroundColor:
-                        note === tag ? `${accent}20` : palette.surfaceMuted,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.quickChipText,
-                      { color: note === tag ? accent : palette.textSecondary },
-                    ]}
-                  >
-                    {tag}
-                  </Text>
-                </Pressable>
+                />
               ))}
             </View>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="记录一下这笔钱的来源或用途..."
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.input,
-                {
-                  color: palette.text,
-                  backgroundColor: palette.surfaceMuted,
-                  borderColor: palette.border,
-                },
-              ]}
-            />
+            <InkBox
+              fill={palette.surface}
+              line={palette.pen}
+              strokeWidth={1.2}
+              radius={12}
+              seed={28}
+              shiftX={0}
+              shiftY={0}
+              style={{ marginTop: 8 }}
+            >
+              <TextInput
+                value={note}
+                onChangeText={setNote}
+                placeholder="比如：省下外卖、工资结余..."
+                placeholderTextColor={palette.text3}
+                style={[styles.input, { color: palette.text }]}
+              />
+            </InkBox>
 
             {error ? (
               <Text style={[styles.errorText, { color: palette.danger }]}>
@@ -397,14 +374,22 @@ export function EntryModal({
           </ScrollView>
 
           <View style={styles.footer}>
-            <Pressable
+            <InkBtn
+              label="取消"
+              palette={palette}
+              big
+              onPress={onClose}
+              style={{ flex: 1 }}
+            />
+            <InkBtn
+              label={isDeposit ? '放进罐里' : '确认取出'}
+              palette={palette}
+              big
+              accent={isDeposit}
+              danger={!isDeposit}
               onPress={handleSave}
-              style={[styles.submitBtn, { backgroundColor: accent }]}
-            >
-              <Text style={styles.submitText}>
-                {isDeposit ? '确认存入' : '确认取出'}
-              </Text>
-            </Pressable>
+              style={{ flex: 1.4 }}
+            />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -415,76 +400,56 @@ export function EntryModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.48)',
+    backgroundColor: 'rgba(25,25,24,0.42)',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
   sheet: {
     width: '100%',
-    maxWidth: 520,
+    maxWidth: 460,
     maxHeight: '90%',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingTop: 18,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    paddingTop: 10,
   },
-  header: {
-    flexDirection: 'row',
+  handleWrap: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  body: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  segmentWrap: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    padding: 4,
     marginBottom: 8,
   },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 11,
-    alignItems: 'center',
+  handle: {
+    width: 38,
+    height: 4,
+    borderRadius: 99,
+    opacity: 0.45,
   },
-  segmentText: {
-    fontSize: 14,
-    fontWeight: '700',
+  title: {
+    fontFamily: SERIF_FONT,
+    fontSize: 21,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  body: {
+    paddingHorizontal: 22,
+    paddingBottom: 16,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    marginTop: 12,
+    fontWeight: '500',
+    marginTop: 14,
     marginBottom: 8,
   },
-  jarChips: {
-    gap: 8,
-    paddingBottom: 4,
-  },
-  jarChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1.5,
-  },
-  jarChipIcon: {
-    fontSize: 16,
-  },
-  jarChipText: {
-    fontSize: 13,
-    fontWeight: '600',
+  chipRow: {
+    gap: 10,
+    paddingVertical: 3,
   },
   amountHeaderRow: {
     flexDirection: 'row',
@@ -493,32 +458,29 @@ const styles = StyleSheet.create({
   },
   balanceHint: {
     fontSize: 12,
-    marginTop: 12,
+    marginTop: 14,
     marginBottom: 8,
   },
   amountInput: {
-    borderRadius: 14,
-    borderWidth: 1,
+    fontFamily: SERIF_FONT,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '600',
   },
   quickRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     marginTop: 10,
-    marginBottom: 4,
   },
-  quickChip: {
-    paddingHorizontal: 11,
+  quickChipInner: {
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 999,
   },
   quickChipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '500',
   },
   dateHeaderRow: {
     flexDirection: 'row',
@@ -527,22 +489,16 @@ const styles = StyleSheet.create({
   },
   dateQuickBtns: {
     flexDirection: 'row',
-    gap: 6,
-    marginTop: 12,
+    gap: 14,
+    marginTop: 14,
     marginBottom: 8,
   },
-  dateQuickBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  dateQuickText: {
-    fontSize: 12,
+  dateLink: {
+    fontSize: 13,
     fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   input: {
-    borderRadius: 12,
-    borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 15,
@@ -550,20 +506,12 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     marginTop: 10,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footer: {
+    flexDirection: 'row',
+    gap: 12,
     padding: 16,
-    paddingHorizontal: 20,
-  },
-  submitBtn: {
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    paddingHorizontal: 22,
   },
 });

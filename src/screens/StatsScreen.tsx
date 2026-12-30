@@ -2,7 +2,13 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSavings } from '../store/SavingsContext';
 import { formatMoney } from '../domain/format';
+import { GAP, SERIF_FONT } from '../theme/tokens';
 import { MonthlyChart } from '../components/MonthlyChart';
+import {
+  InkBox,
+  InkProgressBar,
+  InkSec,
+} from '../ink/InkPrimitives';
 
 export function StatsScreen() {
   const { state, palette, jarSummaries, overallStats } = useSavings();
@@ -18,42 +24,52 @@ export function StatsScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: palette.background }]}
+      style={[styles.container, { backgroundColor: palette.bg }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.title, { color: palette.text }]}>攒钱统计</Text>
-      <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-        看见每一笔微小的积累，正在慢慢长大
+      <Text style={[styles.kicker, { color: palette.text2 }]}>
+        一点一点攒出来的样子
       </Text>
+      <Text style={[styles.title, { color: palette.text }]}>光景</Text>
 
       <View style={styles.metricGrid}>
-        <View
-          style={[
-            styles.metricCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.45}
+          radius={15}
+          seed={1}
+          shiftX={2}
+          shiftY={2}
+          style={styles.metricWrap}
+          contentStyle={styles.metricInner}
         >
-          <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
+          <Text style={[styles.metricLabel, { color: palette.text2 }]}>
             累计存入
           </Text>
-          <Text style={[styles.metricVal, { color: palette.primary }]}>
+          <Text style={[styles.metricVal, { color: palette.sage }]}>
             {formatMoney(overallStats.totalDeposits, currencySymbol, {
               hidden: hideAmounts,
             })}
           </Text>
-          <Text style={[styles.metricHint, { color: palette.textSecondary }]}>
-            共 {overallStats.depositCount} 笔存入
+          <Text style={[styles.metricHint, { color: palette.text3 }]}>
+            共 {overallStats.depositCount} 笔
           </Text>
-        </View>
+        </InkBox>
 
-        <View
-          style={[
-            styles.metricCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.45}
+          radius={15}
+          seed={2}
+          shiftX={2}
+          shiftY={2}
+          style={styles.metricWrap}
+          contentStyle={styles.metricInner}
         >
-          <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
+          <Text style={[styles.metricLabel, { color: palette.text2 }]}>
             累计取出
           </Text>
           <Text style={[styles.metricVal, { color: palette.danger }]}>
@@ -61,92 +77,96 @@ export function StatsScreen() {
               hidden: hideAmounts,
             })}
           </Text>
-          <Text style={[styles.metricHint, { color: palette.textSecondary }]}>
-            活跃罐净额{' '}
+          <Text style={[styles.metricHint, { color: palette.text3 }]}>
+            现存{' '}
             {formatMoney(overallStats.totalSaved, currencySymbol, {
               hidden: hideAmounts,
               compact: true,
             })}
           </Text>
-        </View>
+        </InkBox>
 
-        <View
-          style={[
-            styles.metricCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.45}
+          radius={15}
+          seed={3}
+          shiftX={2}
+          shiftY={2}
+          style={styles.metricWrap}
+          contentStyle={styles.metricInner}
         >
-          <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
+          <Text style={[styles.metricLabel, { color: palette.text2 }]}>
             连续攒钱
           </Text>
-          <Text style={[styles.metricVal, { color: palette.accent }]}>
+          <Text style={[styles.metricVal, { color: palette.cta }]}>
             {overallStats.currentStreakDays} 天
           </Text>
-          <Text style={[styles.metricHint, { color: palette.textSecondary }]}>
-            坚持每日小额存入
+          <Text style={[styles.metricHint, { color: palette.text3 }]}>
+            不急，细水长流
           </Text>
-        </View>
+        </InkBox>
 
-        <View
-          style={[
-            styles.metricCard,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.45}
+          radius={15}
+          seed={4}
+          shiftX={2}
+          shiftY={2}
+          style={styles.metricWrap}
+          contentStyle={styles.metricInner}
         >
-          <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
-            目标达成
+          <Text style={[styles.metricLabel, { color: palette.text2 }]}>
+            心愿达成
           </Text>
           <Text style={[styles.metricVal, { color: palette.text }]}>
             {overallStats.completedJarCount} / {state.jars.length}
           </Text>
-          <Text style={[styles.metricHint, { color: palette.textSecondary }]}>
+          <Text style={[styles.metricHint, { color: palette.text3 }]}>
             总进度 {Math.round(overallStats.overallProgress * 100)}%
           </Text>
-        </View>
+        </InkBox>
       </View>
 
-      <View
-        style={[
-          styles.sectionCard,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
+      <InkSec title="近半年净攒" right="存入 − 取出" palette={palette} seed={6} />
+      <InkBox
+        fill={palette.surface}
+        line={palette.text}
+        strokeWidth={1.5}
+        radius={16}
+        seed={7}
+        shiftX={2.2}
+        shiftY={2.4}
+        contentStyle={styles.cardInner}
       >
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            近 6 个月净攒趋势
-          </Text>
-          <Text style={[styles.sectionMeta, { color: palette.textMuted }]}>
-            存入 − 取出
-          </Text>
-        </View>
         <MonthlyChart
           data={overallStats.monthlyTrend}
           palette={palette}
           currencySymbol={currencySymbol}
           hideAmounts={hideAmounts}
         />
-      </View>
+      </InkBox>
 
-      <View
-        style={[
-          styles.sectionCard,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
+      <InkSec title="各罐进度" right="按已攒排序" palette={palette} seed={8} />
+      <InkBox
+        fill={palette.surface}
+        line={palette.text}
+        strokeWidth={1.5}
+        radius={16}
+        seed={9}
+        shiftX={2.2}
+        shiftY={2.4}
+        contentStyle={styles.cardInner}
       >
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            活跃存钱罐分布
-          </Text>
-          <Text style={[styles.sectionMeta, { color: palette.textMuted }]}>
-            按已攒金额排序
-          </Text>
-        </View>
         {activeJarsSorted.length === 0 ? (
-          <Text style={[styles.emptyNote, { color: palette.textMuted }]}>
-            暂无活跃存钱罐数据
+          <Text style={[styles.emptyNote, { color: palette.text2 }]}>
+            桌上还没有在攒的罐子
           </Text>
         ) : (
-          activeJarsSorted.map((item) => {
+          activeJarsSorted.map((item, idx) => {
             const share =
               overallStats.totalSaved > 0
                 ? Math.max(
@@ -155,83 +175,72 @@ export function StatsScreen() {
                   )
                 : 0;
             return (
-              <View key={item.jar.id} style={styles.distRow}>
+              <View
+                key={item.jar.id}
+                style={idx > 0 ? { marginTop: 14 } : undefined}
+              >
                 <View style={styles.distTop}>
                   <Text style={[styles.distName, { color: palette.text }]}>
-                    {item.jar.icon} {item.jar.name}
+                    {item.jar.name}
                   </Text>
-                  <Text
-                    style={[styles.distVal, { color: palette.textSecondary }]}
-                  >
+                  <Text style={[styles.distVal, { color: palette.text2 }]}>
                     {formatMoney(item.savedAmount, currencySymbol, {
                       hidden: hideAmounts,
                     })}{' '}
-                    ({share}%)
+                    · 占 {share}%
                   </Text>
                 </View>
-                <View
-                  style={[
-                    styles.distTrack,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.distFill,
-                      {
-                        width: `${Math.min(100, Math.round(item.progress * 100))}%`,
-                        backgroundColor: item.jar.color,
-                      },
-                    ]}
-                  />
-                </View>
+                <InkProgressBar
+                  progress={item.progress}
+                  color={item.jar.color}
+                  palette={palette}
+                  height={9}
+                  seed={idx + 12}
+                />
               </View>
             );
           })
         )}
-      </View>
+      </InkBox>
 
-      <View
-        style={[
-          styles.sectionCard,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            攒钱里程碑
-          </Text>
-          <Text style={[styles.sectionMeta, { color: palette.primary }]}>
-            已解锁 {unlockedCount} / {overallStats.achievements.length}
-          </Text>
-        </View>
-
-        <View style={styles.badgeGrid}>
-          {overallStats.achievements.map((item) => (
-            <View
-              key={item.id}
-              style={[
-                styles.badgeItem,
-                {
-                  backgroundColor: item.unlocked
-                    ? palette.primarySoft
-                    : palette.surfaceMuted,
-                  opacity: item.unlocked ? 1 : 0.65,
-                },
-              ]}
-            >
-              <Text style={styles.badgeIcon}>{item.icon}</Text>
+      <InkSec
+        title="攒钱印章"
+        right={`已盖 ${unlockedCount} / ${overallStats.achievements.length}`}
+        palette={palette}
+        seed={10}
+      />
+      <View style={styles.badgeGrid}>
+        {overallStats.achievements.map((item, idx) => (
+          <InkBox
+            key={item.id}
+            fill={item.unlocked ? palette.wash : palette.surface}
+            line={item.unlocked ? palette.text : palette.pen}
+            strokeWidth={item.unlocked ? 1.55 : 1.1}
+            radius={14}
+            seed={idx + 20}
+            shiftX={item.unlocked ? 1.8 : 0}
+            shiftY={item.unlocked ? 2 : 0}
+            style={[styles.badgeWrap, !item.unlocked && { opacity: 0.6 }]}
+            contentStyle={styles.badgeInner}
+          >
+            <View style={styles.badgeTop}>
               <Text style={[styles.badgeTitle, { color: palette.text }]}>
                 {item.title}
               </Text>
               <Text
-                style={[styles.badgeDesc, { color: palette.textSecondary }]}
+                style={[
+                  styles.stampMark,
+                  { color: item.unlocked ? palette.cta : palette.text3 },
+                ]}
               >
-                {item.description}
+                {item.unlocked ? '已成' : '未及'}
               </Text>
             </View>
-          ))}
-        </View>
+            <Text style={[styles.badgeDesc, { color: palette.text2 }]}>
+              {item.description}
+            </Text>
+          </InkBox>
+        ))}
       </View>
     </ScrollView>
   );
@@ -242,69 +251,51 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingBottom: 28,
+    paddingHorizontal: GAP.page,
+    paddingTop: 18,
+    paddingBottom: 32,
+  },
+  kicker: {
+    fontSize: 12,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  subtitle: {
-    fontSize: 12,
-    marginTop: 2,
-    marginBottom: 16,
+    fontFamily: SERIF_FONT,
+    fontSize: 34,
+    fontWeight: '500',
+    lineHeight: 40,
+    marginBottom: 18,
   },
   metricGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 14,
+    gap: 12,
   },
-  metricCard: {
-    width: '48.2%',
-    borderRadius: 18,
-    borderWidth: 1,
+  metricWrap: {
+    width: '48%',
+  },
+  metricInner: {
     padding: 14,
   },
   metricLabel: {
     fontSize: 12,
-    fontWeight: '600',
     marginBottom: 6,
   },
   metricVal: {
-    fontSize: 20,
-    fontWeight: '800',
-    marginBottom: 4,
+    fontFamily: SERIF_FONT,
+    fontSize: 22,
+    fontWeight: '600',
+    marginBottom: 3,
   },
   metricHint: {
-    fontSize: 11,
+    fontSize: 11.5,
   },
-  sectionCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+  cardInner: {
     padding: 16,
-    marginBottom: 14,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  sectionMeta: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   emptyNote: {
-    fontSize: 13,
+    fontSize: 13.5,
     paddingVertical: 10,
-  },
-  distRow: {
-    marginBottom: 12,
   },
   distTop: {
     flexDirection: 'row',
@@ -313,43 +304,41 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   distName: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 15,
+    fontWeight: '600',
   },
   distVal: {
     fontSize: 12,
-    fontWeight: '600',
-  },
-  distTrack: {
-    height: 7,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  distFill: {
-    height: '100%',
-    borderRadius: 999,
   },
   badgeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
   },
-  badgeItem: {
-    width: '48%',
-    borderRadius: 14,
-    padding: 12,
+  badgeWrap: {
+    width: '48.2%',
   },
-  badgeIcon: {
-    fontSize: 22,
-    marginBottom: 6,
+  badgeInner: {
+    padding: 13,
+  },
+  badgeTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   badgeTitle: {
-    fontSize: 13,
+    fontFamily: SERIF_FONT,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  stampMark: {
+    fontSize: 11,
     fontWeight: '700',
-    marginBottom: 2,
   },
   badgeDesc: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

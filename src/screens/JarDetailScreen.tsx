@@ -10,7 +10,17 @@ import { Ionicons } from '@expo/vector-icons';
 import type { EntryType, SavingsJar } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
 import { formatFriendlyDate, formatMoney } from '../domain/format';
+import { GAP, SERIF_FONT } from '../theme/tokens';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { hashSeed } from '../ink/inkPath';
+import {
+  InkBox,
+  InkBtn,
+  InkGlyphDisc,
+  InkHair,
+  InkProgressBar,
+  InkSec,
+} from '../ink/InkPrimitives';
 
 interface JarDetailScreenProps {
   jarId: string;
@@ -53,103 +63,131 @@ export function JarDetailScreen({
 
   if (!summary) {
     return (
-      <View
-        style={[
-          styles.notFound,
-          { backgroundColor: palette.background },
-        ]}
-      >
-        <Text style={[styles.notFoundText, { color: palette.textSecondary }]}>
-          该存钱罐不存在或已被删除
+      <View style={[styles.notFound, { backgroundColor: palette.bg }]}>
+        <Text style={[styles.notFoundText, { color: palette.text2 }]}>
+          这只罐子找不到了
         </Text>
-        <Pressable
-          onPress={onBack}
-          style={[styles.backPill, { backgroundColor: palette.primary }]}
-        >
-          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>返回列表</Text>
-        </Pressable>
+        <InkBtn label="回到桌面" palette={palette} primary onPress={onBack} />
       </View>
     );
   }
 
   const { jar } = summary;
   const { currencySymbol, hideAmounts } = state.settings;
-  const accentColor = jar.color || palette.primary;
+  const pigment = jar.color || palette.sage;
+  const seed = hashSeed(jar.id);
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.background }]}>
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: palette.border, backgroundColor: palette.surface },
-        ]}
-      >
+    <View style={[styles.container, { backgroundColor: palette.bg }]}>
+      <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.headerBack} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color={palette.text} />
           <Text style={[styles.headerBackText, { color: palette.text }]}>
-            存钱罐
+            攒罐
           </Text>
         </Pressable>
+
         <View style={styles.headerActions}>
           <Pressable
             onPress={() => onEditJar(jar)}
-            style={[styles.headerIconBtn, { backgroundColor: palette.surfaceMuted }]}
             accessibilityLabel="编辑存钱罐"
           >
-            <Ionicons name="create-outline" size={18} color={palette.text} />
+            <InkBox
+              kind="disc"
+              fill={palette.soft}
+              line={palette.text}
+              strokeWidth={1.4}
+              seed={1}
+              shiftX={1}
+              shiftY={1}
+              style={styles.iconDisc}
+              contentStyle={styles.iconDisc}
+            >
+              <Ionicons name="create-outline" size={17} color={palette.text} />
+            </InkBox>
           </Pressable>
           <Pressable
             onPress={() => {
               toggleArchiveJar(jar.id);
               onToast(
-                jar.status === 'archived' ? '已恢复为活跃存钱罐' : '已归档该存钱罐',
+                jar.status === 'archived' ? '又摆回桌面了' : '先收进抽屉了',
                 'info'
               );
             }}
-            style={[styles.headerIconBtn, { backgroundColor: palette.surfaceMuted }]}
             accessibilityLabel={jar.status === 'archived' ? '取消归档' : '归档'}
           >
-            <Ionicons
-              name={jar.status === 'archived' ? 'refresh-outline' : 'archive-outline'}
-              size={18}
-              color={palette.text}
-            />
+            <InkBox
+              kind="disc"
+              fill={palette.soft}
+              line={palette.text}
+              strokeWidth={1.4}
+              seed={2}
+              shiftX={1}
+              shiftY={1}
+              style={styles.iconDisc}
+              contentStyle={styles.iconDisc}
+            >
+              <Ionicons
+                name={
+                  jar.status === 'archived'
+                    ? 'refresh-outline'
+                    : 'archive-outline'
+                }
+                size={17}
+                color={palette.text}
+              />
+            </InkBox>
           </Pressable>
           <Pressable
             onPress={() => setConfirmDeleteJar(true)}
-            style={[styles.headerIconBtn, { backgroundColor: palette.dangerSoft }]}
             accessibilityLabel="删除存钱罐"
           >
-            <Ionicons name="trash-outline" size={18} color={palette.danger} />
+            <InkBox
+              kind="disc"
+              fill={palette.dangerSoft}
+              line={palette.danger}
+              strokeWidth={1.4}
+              seed={3}
+              shiftX={1}
+              shiftY={1}
+              style={styles.iconDisc}
+              contentStyle={styles.iconDisc}
+            >
+              <Ionicons name="trash-outline" size={17} color={palette.danger} />
+            </InkBox>
           </Pressable>
         </View>
       </View>
+
+      <InkHair color={palette.line} seed={6} style={{ marginHorizontal: GAP.page }} />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[
-            styles.detailHero,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.7}
+          radius={18}
+          seed={seed}
+          shiftX={2.5}
+          shiftY={3}
+          contentStyle={styles.heroInner}
         >
           <View style={styles.heroTop}>
-            <View
-              style={[
-                styles.bigIcon,
-                { backgroundColor: `${accentColor}1C` },
-              ]}
-            >
-              <Text style={styles.bigIconEmoji}>{jar.icon}</Text>
-            </View>
+            <InkGlyphDisc
+              glyph={jar.icon}
+              color={pigment}
+              palette={palette}
+              size={52}
+            />
             <View style={{ flex: 1 }}>
               <Text style={[styles.jarTitle, { color: palette.text }]}>
                 {jar.name}
               </Text>
               {jar.note ? (
-                <Text style={[styles.jarNote, { color: palette.textSecondary }]}>
+                <Text style={[styles.jarNote, { color: palette.text2 }]}>
                   {jar.note}
                 </Text>
               ) : null}
@@ -158,8 +196,8 @@ export function JarDetailScreen({
 
           <View style={styles.heroNumbers}>
             <View>
-              <Text style={[styles.smallLabel, { color: palette.textMuted }]}>
-                当前已攒
+              <Text style={[styles.smallLabel, { color: palette.text2 }]}>
+                罐里已有
               </Text>
               <Text style={[styles.hugeAmount, { color: palette.text }]}>
                 {formatMoney(summary.savedAmount, currencySymbol, {
@@ -168,10 +206,10 @@ export function JarDetailScreen({
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={[styles.smallLabel, { color: palette.textMuted }]}>
-                目标金额
+              <Text style={[styles.smallLabel, { color: palette.text2 }]}>
+                目标
               </Text>
-              <Text style={[styles.targetVal, { color: palette.textSecondary }]}>
+              <Text style={[styles.targetVal, { color: palette.text2 }]}>
                 {formatMoney(jar.targetAmount, currencySymbol, {
                   hidden: hideAmounts,
                 })}
@@ -179,234 +217,149 @@ export function JarDetailScreen({
             </View>
           </View>
 
-          <View
-            style={[
-              styles.progressTrack,
-              { backgroundColor: palette.surfaceMuted },
-            ]}
-          >
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.round(summary.progress * 100)}%`,
-                  backgroundColor: summary.isCompleted
-                    ? palette.accent
-                    : accentColor,
-                },
-              ]}
-            />
-          </View>
+          <InkProgressBar
+            progress={summary.progress}
+            color={summary.isCompleted ? palette.accent : pigment}
+            palette={palette}
+            height={11}
+            seed={seed + 2}
+          />
 
           <View style={styles.progressMeta}>
-            <Text style={[styles.progressMetaText, { color: accentColor }]}>
-              完成度 {summary.progressPercent}%
+            <Text style={[styles.progressMetaText, { color: pigment }]}>
+              完成 {summary.progressPercent}%
             </Text>
-            <Text style={[styles.progressMetaText, { color: palette.textMuted }]}>
+            <Text style={[styles.progressMetaText, { color: palette.text2 }]}>
               {summary.isCompleted
-                ? '目标已达成 🎉'
+                ? '目标已经攒够啦'
                 : `还差 ${formatMoney(summary.remainingAmount, currencySymbol, { hidden: hideAmounts })}`}
             </Text>
           </View>
-        </View>
+        </InkBox>
 
         {summary.isCompleted ? (
-          <View
-            style={[
-              styles.celebrateCard,
-              { backgroundColor: palette.accentSoft, borderColor: palette.accent },
-            ]}
+          <InkBox
+            fill={palette.tape}
+            line={palette.text}
+            strokeWidth={1.4}
+            radius={15}
+            seed={seed + 10}
+            shiftX={1.5}
+            shiftY={2}
+            style={{ marginTop: 14 }}
+            contentStyle={styles.noteBanner}
           >
-            <Text style={styles.celebrateEmoji}>🎉</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.celebrateTitle, { color: palette.text }]}>
-                恭喜！已达成「{jar.name}」攒钱目标
-              </Text>
-              <Text
-                style={[styles.celebrateSub, { color: palette.textSecondary }]}
-              >
-                你可以继续追加存款、兑现心愿取出，或在右上角将它归档留念。
-              </Text>
-            </View>
-          </View>
+            <Text style={[styles.bannerTitle, { color: palette.text }]}>
+              「{jar.name}」已经攒满啦
+            </Text>
+            <Text style={[styles.bannerSub, { color: palette.text2 }]}>
+              去把心愿兑现吧，或者点右上角把它收进抽屉留作纪念。
+            </Text>
+          </InkBox>
         ) : jar.targetDate ? (
-          <View
-            style={[
-              styles.pacingCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+          <InkBox
+            fill={palette.surface2}
+            radius={16}
+            seed={seed + 8}
+            shiftX={0}
+            shiftY={0}
+            style={{ marginTop: 14 }}
+            contentStyle={styles.pacingInner}
           >
             <View style={styles.pacingHeader}>
-              <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                目标节奏建议
+              <Text style={[styles.pacingTitle, { color: palette.text }]}>
+                按自己的节奏来
               </Text>
-              <Text style={[styles.deadlineText, { color: palette.textMuted }]}>
-                预计日期 {jar.targetDate}
+              <Text style={[styles.deadlineText, { color: palette.text2 }]}>
+                预计 {jar.targetDate}
               </Text>
             </View>
             {summary.isOverdue ? (
-              <Text style={[styles.overdueText, { color: palette.accent }]}>
-                已超过原定日期，别有压力——可以点击右上角调整新的目标日期，按自己的节奏慢慢攒。
+              <Text style={[styles.overdueText, { color: palette.text2 }]}>
+                过了原先写下的日期也没关系，点右上角改个新日期，接着慢慢攒。
               </Text>
             ) : (
               <View style={styles.pacingGrid}>
-                <View
-                  style={[
-                    styles.pacingCell,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
+                <View style={styles.pacingCell}>
                   <Text style={[styles.pacingVal, { color: palette.text }]}>
                     {summary.daysRemaining} 天
                   </Text>
-                  <Text
-                    style={[styles.pacingLabel, { color: palette.textMuted }]}
-                  >
-                    距离截止
+                  <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
+                    还剩
                   </Text>
                 </View>
-                <View
-                  style={[
-                    styles.pacingCell,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
-                  <Text style={[styles.pacingVal, { color: accentColor }]}>
+                <View style={styles.pacingCell}>
+                  <Text style={[styles.pacingVal, { color: palette.cta }]}>
                     {formatMoney(summary.dailyNeeded ?? 0, currencySymbol, {
                       hidden: hideAmounts,
                     })}
                   </Text>
-                  <Text
-                    style={[styles.pacingLabel, { color: palette.textMuted }]}
-                  >
-                    建议每天
+                  <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
+                    每天约放
                   </Text>
                 </View>
-                <View
-                  style={[
-                    styles.pacingCell,
-                    { backgroundColor: palette.surfaceMuted },
-                  ]}
-                >
+                <View style={styles.pacingCell}>
                   <Text style={[styles.pacingVal, { color: palette.text }]}>
                     {formatMoney(summary.monthlyNeeded ?? 0, currencySymbol, {
                       hidden: hideAmounts,
                     })}
                   </Text>
-                  <Text
-                    style={[styles.pacingLabel, { color: palette.textMuted }]}
-                  >
-                    建议每月
+                  <Text style={[styles.pacingLabel, { color: palette.text2 }]}>
+                    每月约放
                   </Text>
                 </View>
               </View>
             )}
-          </View>
+          </InkBox>
         ) : null}
 
         <View style={styles.actionRow}>
-          <Pressable
+          <InkBtn
+            label="往里存一笔"
+            palette={palette}
+            accent
+            big
             onPress={() => onOpenEntry(jar.id, 'deposit')}
-            style={[styles.actionBtn, { backgroundColor: palette.primary }]}
-          >
-            <Ionicons name="add-circle-outline" size={19} color="#FFFFFF" />
-            <Text style={styles.actionBtnPrimaryText}>存入一笔</Text>
-          </Pressable>
-          <Pressable
+            style={{ flex: 1.3 }}
+          />
+          <InkBtn
+            label="取出一笔"
+            palette={palette}
+            big
             onPress={() => onOpenEntry(jar.id, 'withdraw')}
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.border,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Ionicons
-              name="remove-circle-outline"
-              size={19}
-              color={palette.danger}
-            />
-            <Text style={[styles.actionBtnText, { color: palette.danger }]}>
-              取出一笔
-            </Text>
-          </Pressable>
+            style={{ flex: 1 }}
+          />
         </View>
 
-        <View style={styles.historyHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            存取记录 ({jarEntries.length})
-          </Text>
-          <Text style={[styles.historySub, { color: palette.textMuted }]}>
-            累计存入{' '}
-            {formatMoney(summary.totalDeposits, currencySymbol, {
-              hidden: hideAmounts,
-            })}
-          </Text>
-        </View>
+        <InkSec
+          title="这只罐子的账"
+          right={`共 ${jarEntries.length} 笔`}
+          palette={palette}
+          seed={seed + 5}
+        />
 
         {jarEntries.length === 0 ? (
-          <View
-            style={[
-              styles.emptyHistory,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Text style={{ color: palette.textMuted, fontSize: 13 }}>
-              还没有存取记录，点击上方「存入一笔」开始积累吧。
-            </Text>
-          </View>
+          <Text style={[styles.emptyHistory, { color: palette.text2 }]}>
+            还没往里放过钱，点上面「往里存一笔」听个响吧。
+          </Text>
         ) : (
-          <View
-            style={[
-              styles.historyList,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            {jarEntries.map((entry, idx) => {
-              const isDeposit = entry.type === 'deposit';
-              return (
-                <View
-                  key={entry.id}
-                  style={[
-                    styles.entryRow,
-                    idx > 0 && {
-                      borderTopWidth: 1,
-                      borderTopColor: palette.border,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.entryDot,
-                      {
-                        backgroundColor: isDeposit
-                          ? palette.primarySoft
-                          : palette.dangerSoft,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={isDeposit ? 'arrow-down' : 'arrow-up'}
-                      size={15}
-                      color={isDeposit ? palette.primary : palette.danger}
-                    />
-                  </View>
+          jarEntries.map((entry, idx) => {
+            const isDeposit = entry.type === 'deposit';
+            return (
+              <View key={entry.id}>
+                <View style={styles.entryRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.entryNote, { color: palette.text }]}>
-                      {entry.note || (isDeposit ? '存入攒钱' : '取出使用')}
+                      {entry.note || (isDeposit ? '存入一笔' : '取出一笔')}
                     </Text>
-                    <Text
-                      style={[styles.entryDate, { color: palette.textMuted }]}
-                    >
+                    <Text style={[styles.entryDate, { color: palette.text2 }]}>
                       {formatFriendlyDate(entry.date)} · {entry.date}
                     </Text>
                   </View>
                   <Text
                     style={[
                       styles.entryAmount,
-                      { color: isDeposit ? palette.primary : palette.danger },
+                      { color: isDeposit ? palette.sage : palette.danger },
                     ]}
                   >
                     {formatMoney(
@@ -418,33 +371,36 @@ export function JarDetailScreen({
                   <Pressable
                     onPress={() => setDeletingEntryId(entry.id)}
                     hitSlop={8}
-                    style={styles.deleteIconBtn}
+                    style={{ paddingLeft: 8 }}
                   >
                     <Ionicons
                       name="trash-outline"
                       size={15}
-                      color={palette.textMuted}
+                      color={palette.text3}
                     />
                   </Pressable>
                 </View>
-              );
-            })}
-          </View>
+                {idx < jarEntries.length - 1 && (
+                  <InkHair color={palette.line} seed={idx + 1} />
+                )}
+              </View>
+            );
+          })
         )}
       </ScrollView>
 
       <ConfirmModal
         visible={confirmDeleteJar}
         palette={palette}
-        title="删除存钱罐"
-        message={`确定要删除「${jar.name}」吗？该存钱罐下的 ${jarEntries.length} 条存取记录也会一并删除，且无法撤销。`}
-        confirmLabel="确认删除"
+        title="删掉这只罐子？"
+        message={`「${jar.name}」和里面的 ${jarEntries.length} 笔记录都会一起清掉，删了就没法找回来了。`}
+        confirmLabel="删掉"
         destructive
         onCancel={() => setConfirmDeleteJar(false)}
         onConfirm={() => {
           setConfirmDeleteJar(false);
           deleteJar(jar.id);
-          onToast(`已删除「${jar.name}」`, 'info');
+          onToast(`已删掉「${jar.name}」`, 'info');
           onBack();
         }}
       />
@@ -452,15 +408,15 @@ export function JarDetailScreen({
       <ConfirmModal
         visible={Boolean(deletingEntryId)}
         palette={palette}
-        title="删除该笔记录"
-        message="删除后存钱罐余额会自动重新计算。"
-        confirmLabel="删除"
+        title="抹掉这笔记录？"
+        message="删掉之后，罐子里的余额会自动重新算好。"
+        confirmLabel="删掉"
         destructive
         onCancel={() => setDeletingEntryId(null)}
         onConfirm={() => {
           if (deletingEntryId) {
             deleteEntry(deletingEntryId);
-            onToast('已删除该笔记录', 'info');
+            onToast('已抹掉这笔记录', 'info');
           }
           setDeletingEntryId(null);
         }}
@@ -477,9 +433,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
+    paddingHorizontal: GAP.page - 4,
     paddingVertical: 12,
-    borderBottomWidth: 1,
   },
   headerBack: {
     flexDirection: 'row',
@@ -487,54 +442,43 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   headerBackText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 17,
+    fontWeight: '600',
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
-  headerIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+  iconDisc: {
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 32,
+    paddingHorizontal: GAP.page,
+    paddingTop: 16,
+    paddingBottom: 36,
   },
-  detailHero: {
-    borderRadius: 22,
-    borderWidth: 1,
+  heroInner: {
     padding: 18,
-    marginBottom: 14,
   },
   heroTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
     marginBottom: 18,
   },
-  bigIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bigIconEmoji: {
-    fontSize: 26,
-  },
   jarTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 22,
+    fontWeight: '600',
   },
   jarNote: {
     fontSize: 13,
-    marginTop: 3,
-    lineHeight: 18,
+    marginTop: 4,
+    lineHeight: 19,
   },
   heroNumbers: {
     flexDirection: 'row',
@@ -544,61 +488,42 @@ const styles = StyleSheet.create({
   },
   smallLabel: {
     fontSize: 12,
-    marginBottom: 3,
+    marginBottom: 2,
   },
   hugeAmount: {
-    fontSize: 30,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 32,
+    fontWeight: '600',
     letterSpacing: -0.6,
   },
   targetVal: {
+    fontFamily: SERIF_FONT,
     fontSize: 16,
-    fontWeight: '700',
-  },
-  progressTrack: {
-    height: 10,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
   },
   progressMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: 9,
   },
   progressMetaText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  celebrateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 18,
-    borderWidth: 1,
+  noteBanner: {
     padding: 14,
-    marginBottom: 14,
   },
-  celebrateEmoji: {
-    fontSize: 28,
+  bannerTitle: {
+    fontFamily: SERIF_FONT,
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
   },
-  celebrateTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 3,
+  bannerSub: {
+    fontSize: 13,
+    lineHeight: 19,
   },
-  celebrateSub: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  pacingCard: {
-    borderRadius: 18,
-    borderWidth: 1,
+  pacingInner: {
     padding: 16,
-    marginBottom: 14,
   },
   pacingHeader: {
     flexDirection: 'row',
@@ -606,106 +531,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+  pacingTitle: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   deadlineText: {
     fontSize: 12,
   },
   overdueText: {
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   pacingGrid: {
     flexDirection: 'row',
-    gap: 8,
+    justifyContent: 'space-between',
   },
   pacingCell: {
     flex: 1,
-    borderRadius: 12,
-    padding: 12,
     alignItems: 'center',
   },
   pacingVal: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 17,
+    fontWeight: '600',
     marginBottom: 2,
   },
   pacingLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
   },
   actionRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 20,
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 13,
-    borderRadius: 14,
-  },
-  actionBtnPrimaryText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  actionBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  historyHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  historySub: {
-    fontSize: 12,
+    gap: 12,
+    marginTop: 18,
   },
   emptyHistory: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: 'center',
-  },
-  historyList: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: 20,
   },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-  },
-  entryDot: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 14,
+    gap: 8,
   },
   entryNote: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   entryDate: {
     fontSize: 12,
-    marginTop: 2,
+    marginTop: 3,
   },
   entryAmount: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  deleteIconBtn: {
-    paddingLeft: 4,
+    fontFamily: SERIF_FONT,
+    fontSize: 17,
+    fontWeight: '600',
   },
   notFound: {
     flex: 1,
@@ -714,11 +595,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   notFoundText: {
-    fontSize: 15,
-  },
-  backPill: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 12,
+    fontFamily: SERIF_FONT,
+    fontSize: 16,
   },
 });

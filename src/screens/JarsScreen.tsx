@@ -9,7 +9,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSavings } from '../store/SavingsContext';
 import { formatMoney } from '../domain/format';
+import { GAP, SERIF_FONT } from '../theme/tokens';
+import { pickHomeSay } from '../say/lines';
 import { JarCard } from '../components/JarCard';
+import { EmptyJarArt, HeroJarArt } from '../ink/InkIllustrations';
+import {
+  InkBox,
+  InkBtn,
+  InkChip,
+  InkProgressBar,
+  InkSayBubble,
+  InkSec,
+} from '../ink/InkPrimitives';
 
 type FilterTab = 'active' | 'completed' | 'archived' | 'all';
 
@@ -20,9 +31,9 @@ interface JarsScreenProps {
 }
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'active', label: '进行中' },
-  { key: 'completed', label: '已达成' },
-  { key: 'archived', label: '已归档' },
+  { key: 'active', label: '正在攒' },
+  { key: 'completed', label: '攒够了' },
+  { key: 'archived', label: '已收起' },
   { key: 'all', label: '全部' },
 ];
 
@@ -36,6 +47,20 @@ export function JarsScreen({
   const [filter, setFilter] = useState<FilterTab>('active');
 
   const { currencySymbol, hideAmounts } = state.settings;
+
+  const sayLine = useMemo(
+    () =>
+      pickHomeSay({
+        totalSaved: overallStats.totalSaved,
+        completedCount: overallStats.completedJarCount,
+        activeCount: overallStats.activeJarCount,
+      }),
+    [
+      overallStats.totalSaved,
+      overallStats.completedJarCount,
+      overallStats.activeJarCount,
+    ]
+  );
 
   const filteredSummaries = useMemo(() => {
     const list = jarSummaries.filter((s) => {
@@ -67,391 +92,319 @@ export function JarsScreen({
   );
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: palette.background }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.topBar}>
-        <View>
-          <Text style={[styles.brandTitle, { color: palette.text }]}>
-            攒罐 SaveJar
-          </Text>
-          <Text style={[styles.brandSubtitle, { color: palette.textMuted }]}>
-            给每一个心愿，留一只专属存钱罐
-          </Text>
-        </View>
-        <View style={styles.topActions}>
-          <Pressable
-            onPress={() => updateSettings({ hideAmounts: !hideAmounts })}
-            style={[
-              styles.iconBtn,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-            accessibilityLabel={hideAmounts ? '显示金额' : '隐藏金额'}
-          >
-            <Ionicons
-              name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
-              size={19}
-              color={palette.textSecondary}
-            />
-          </Pressable>
-          <Pressable
-            onPress={onCreateJar}
-            style={[styles.newBtn, { backgroundColor: palette.primary }]}
-          >
-            <Ionicons name="add" size={18} color="#FFFFFF" />
-            <Text style={styles.newBtnText}>新建</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={[styles.heroCard, { backgroundColor: palette.heroBg }]}>
-        <View style={styles.heroHeader}>
-          <Text style={[styles.heroLabel, { color: palette.heroMuted }]}>
-            活跃存钱罐总计已攒
-          </Text>
-          <View style={styles.monthPill}>
-            <Text style={styles.monthPillText}>
-              本月净攒{' '}
-              {formatMoney(overallStats.thisMonthNet, currencySymbol, {
-                hidden: hideAmounts,
-                signed: true,
-              })}
+    <View style={[styles.root, { backgroundColor: palette.bg }]}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 仿 family-menu TopBar：左侧大衬线标题 + 右侧手绘罐子插画 */}
+        <View style={styles.topHeader}>
+          <View style={styles.topLeft}>
+            <View style={styles.kickerRow}>
+              <Text style={[styles.kicker, { color: palette.text2 }]}>
+                SAVEJAR · 纸面攒钱簿
+              </Text>
+              <Pressable
+                onPress={() => updateSettings({ hideAmounts: !hideAmounts })}
+                hitSlop={8}
+                accessibilityLabel={hideAmounts ? '显示金额' : '隐藏金额'}
+              >
+                <Ionicons
+                  name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+                  size={17}
+                  color={palette.text2}
+                />
+              </Pressable>
+            </View>
+            <Text style={[styles.pageTitle, { color: palette.text }]}>
+              攒罐
             </Text>
           </View>
+          <HeroJarArt palette={palette} size={102} />
         </View>
 
-        <Text style={[styles.heroAmount, { color: palette.heroText }]}>
-          {formatMoney(overallStats.totalSaved, currencySymbol, {
-            hidden: hideAmounts,
-          })}
-        </Text>
+        {/* 手绘对话气泡：罐子轻轻对你说一句话 */}
+        <View style={styles.sayWrap}>
+          <InkSayBubble text={sayLine} palette={palette} seed={5} />
+        </View>
 
-        <View style={styles.heroProgressRow}>
-          <Text style={[styles.heroTargetText, { color: palette.heroMuted }]}>
-            总目标{' '}
-            {formatMoney(overallStats.totalTarget, currencySymbol, {
+        {/* 纸面总账卡片（替代冷冰冰的深色金融卡片） */}
+        <InkBox
+          fill={palette.surface}
+          line={palette.text}
+          strokeWidth={1.7}
+          radius={18}
+          seed={2}
+          bow={1.4}
+          shiftX={2.6}
+          shiftY={3}
+          style={styles.ledgerWrap}
+          contentStyle={styles.ledgerInner}
+        >
+          <View style={styles.ledgerTop}>
+            <Text style={[styles.ledgerLabel, { color: palette.text2 }]}>
+              手头一共攒下
+            </Text>
+            <InkBox
+              fill={palette.wash}
+              radius={10}
+              seed={7}
+              shiftX={0}
+              shiftY={0}
+              contentStyle={styles.monthBadge}
+            >
+              <Text style={[styles.monthText, { color: palette.text }]}>
+                本月{' '}
+                {formatMoney(overallStats.thisMonthNet, currencySymbol, {
+                  hidden: hideAmounts,
+                  signed: true,
+                })}
+              </Text>
+            </InkBox>
+          </View>
+
+          <Text style={[styles.totalAmount, { color: palette.text }]}>
+            {formatMoney(overallStats.totalSaved, currencySymbol, {
               hidden: hideAmounts,
             })}
           </Text>
-          <Text style={[styles.heroPercentText, { color: palette.heroText }]}>
-            {Math.round(overallStats.overallProgress * 100)}%
-          </Text>
-        </View>
 
-        <View
-          style={[styles.heroTrack, { backgroundColor: palette.heroTrack }]}
-        >
-          <View
-            style={[
-              styles.heroFill,
-              {
-                width: `${Math.round(overallStats.overallProgress * 100)}%`,
-              },
-            ]}
+          <InkProgressBar
+            progress={overallStats.overallProgress}
+            color={palette.cta}
+            palette={palette}
+            height={11}
+            seed={9}
           />
-        </View>
 
-        <View style={styles.heroFooter}>
-          <View style={styles.heroMiniStat}>
-            <Text style={[styles.heroMiniVal, { color: palette.heroText }]}>
-              {overallStats.activeJarCount} 个
+          <View style={styles.ledgerBottom}>
+            <Text style={[styles.ledgerSub, { color: palette.text2 }]}>
+              总目标{' '}
+              {formatMoney(overallStats.totalTarget, currencySymbol, {
+                hidden: hideAmounts,
+              })}{' '}
+              · {Math.round(overallStats.overallProgress * 100)}%
             </Text>
-            <Text style={[styles.heroMiniLabel, { color: palette.heroMuted }]}>
-              活跃存钱罐
-            </Text>
+            <InkBtn
+              label="快速存一笔"
+              palette={palette}
+              accent
+              small
+              disabled={jarSummaries.length === 0}
+              onPress={() => onQuickDeposit()}
+            />
           </View>
-          <View style={styles.heroDivider} />
-          <View style={styles.heroMiniStat}>
-            <Text style={[styles.heroMiniVal, { color: palette.heroText }]}>
-              {overallStats.completedJarCount} 个
-            </Text>
-            <Text style={[styles.heroMiniLabel, { color: palette.heroMuted }]}>
-              已达成目标
-            </Text>
-          </View>
-          <View style={styles.heroDivider} />
-          <Pressable
-            onPress={() => onQuickDeposit()}
-            disabled={jarSummaries.length === 0}
-            style={[
-              styles.heroCta,
-              jarSummaries.length === 0 && { opacity: 0.5 },
-            ]}
-          >
-            <Ionicons name="wallet-outline" size={16} color="#14532D" />
-            <Text style={styles.heroCtaText}>快速存入</Text>
-          </Pressable>
-        </View>
-      </View>
+        </InkBox>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
-        {FILTER_TABS.map((tab) => {
-          const active = filter === tab.key;
-          return (
-            <Pressable
+        <InkSec
+          title="手头的罐子"
+          right={`${overallStats.activeJarCount} 只在攒 · ${overallStats.completedJarCount} 只攒够`}
+          palette={palette}
+          seed={4}
+        />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {FILTER_TABS.map((tab) => (
+            <InkChip
               key={tab.key}
+              label={`${tab.label} ${counts[tab.key]}`}
+              on={filter === tab.key}
+              palette={palette}
               onPress={() => setFilter(tab.key)}
-              style={[
-                styles.filterPill,
-                {
-                  backgroundColor: active ? palette.text : palette.surface,
-                  borderColor: active ? palette.text : palette.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  {
-                    color: active ? palette.background : palette.textSecondary,
-                  },
-                ]}
-              >
-                {tab.label} ({counts[tab.key]})
-              </Text>
-            </Pressable>
-          );
-        })}
+            />
+          ))}
+        </ScrollView>
+
+        {filteredSummaries.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <EmptyJarArt palette={palette} size={132} />
+            <Text style={[styles.emptyTitle, { color: palette.text }]}>
+              {filter === 'active'
+                ? '桌面上还没有正在攒的罐子'
+                : filter === 'completed'
+                  ? '还没攒满第一只罐子，慢慢来'
+                  : filter === 'archived'
+                    ? '没有收起来的旧罐子'
+                    : '摆上你的第一只存钱罐吧'}
+            </Text>
+            <Text style={[styles.emptySub, { color: palette.text2 }]}>
+              写一个心愿、定一个舒服的数目，剩下的交给时间。
+            </Text>
+            {(filter === 'active' || filter === 'all') && (
+              <InkBtn
+                label="摆一只新的存钱罐"
+                palette={palette}
+                primary
+                onPress={onCreateJar}
+              />
+            )}
+          </View>
+        ) : (
+          filteredSummaries.map((summary) => (
+            <JarCard
+              key={summary.jar.id}
+              summary={summary}
+              palette={palette}
+              currencySymbol={currencySymbol}
+              hideAmounts={hideAmounts}
+              onPress={() => onOpenJar(summary.jar.id)}
+              onQuickDeposit={() => onQuickDeposit(summary.jar.id)}
+            />
+          ))
+        )}
       </ScrollView>
 
-      {filteredSummaries.length === 0 ? (
-        <View
-          style={[
-            styles.emptyBox,
-            { backgroundColor: palette.surface, borderColor: palette.border },
-          ]}
+      {/* 仿 family-menu 右下角手绘赤陶圆钮 FAB */}
+      <Pressable
+        onPress={onCreateJar}
+        accessibilityLabel="新建存钱罐"
+        style={({ pressed }) => [
+          styles.fabWrap,
+          { transform: [{ scale: pressed ? 0.94 : 1 }] },
+        ]}
+      >
+        <InkBox
+          kind="disc"
+          fill={palette.cta}
+          line={palette.text}
+          strokeWidth={2.2}
+          bow={2.2}
+          shiftX={2.8}
+          shiftY={3.2}
+          seed={4}
+          style={styles.fabDisc}
+          contentStyle={styles.fabDisc}
         >
-          <Text style={styles.emptyIcon}>🏺</Text>
-          <Text style={[styles.emptyTitle, { color: palette.text }]}>
-            {filter === 'active'
-              ? '还没有进行中的存钱罐'
-              : filter === 'completed'
-                ? '还没有已达成的目标'
-                : filter === 'archived'
-                  ? '暂无已归档的存钱罐'
-                  : '创建你的第一个存钱罐吧'}
-          </Text>
-          <Text style={[styles.emptySub, { color: palette.textMuted }]}>
-            设定一个清晰的目标金额与日期，剩下的交给每天的一点点积累。
-          </Text>
-          {(filter === 'active' || filter === 'all') && (
-            <Pressable
-              onPress={onCreateJar}
-              style={[styles.emptyBtn, { backgroundColor: palette.primary }]}
-            >
-              <Text style={styles.emptyBtnText}>+ 新建目标存钱罐</Text>
-            </Pressable>
-          )}
-        </View>
-      ) : (
-        filteredSummaries.map((summary) => (
-          <JarCard
-            key={summary.jar.id}
-            summary={summary}
-            palette={palette}
-            currencySymbol={currencySymbol}
-            hideAmounts={hideAmounts}
-            onPress={() => onOpenJar(summary.jar.id)}
-            onQuickDeposit={() => onQuickDeposit(summary.jar.id)}
-          />
-        ))
-      )}
-    </ScrollView>
+          <Ionicons name="add" size={28} color={palette.onCta} />
+        </InkBox>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingBottom: 28,
+    paddingHorizontal: GAP.page,
+    paddingTop: 14,
+    paddingBottom: 96,
   },
-  topBar: {
+  topHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    gap: 10,
   },
-  brandTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+  topLeft: {
+    flex: 1,
+    paddingBottom: 6,
   },
-  brandSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  topActions: {
+  kickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  newBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 13,
-    height: 38,
-    borderRadius: 12,
-  },
-  newBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  heroCard: {
-    borderRadius: 24,
-    padding: 20,
-    marginBottom: 16,
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
     marginBottom: 8,
   },
-  heroLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  monthPill: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  monthPillText: {
-    color: '#ECFDF5',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  heroAmount: {
-    fontSize: 34,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    marginBottom: 14,
-  },
-  heroProgressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  heroTargetText: {
-    fontSize: 12,
+  kicker: {
+    fontSize: 11.5,
+    letterSpacing: 1.4,
     fontWeight: '500',
   },
-  heroPercentText: {
-    fontSize: 13,
-    fontWeight: '700',
+  pageTitle: {
+    fontFamily: SERIF_FONT,
+    fontSize: 38,
+    fontWeight: '500',
+    lineHeight: 44,
   },
-  heroTrack: {
-    height: 8,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginBottom: 16,
+  sayWrap: {
+    alignItems: 'flex-end',
+    marginTop: 2,
+    marginBottom: 18,
   },
-  heroFill: {
-    height: '100%',
-    backgroundColor: '#86EFAC',
-    borderRadius: 999,
+  ledgerWrap: {
+    marginBottom: 4,
   },
-  heroFooter: {
+  ledgerInner: {
+    padding: 18,
+  },
+  ledgerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 6,
   },
-  heroMiniStat: {
-    alignItems: 'flex-start',
-  },
-  heroMiniVal: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  heroMiniLabel: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  heroDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-  },
-  heroCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
-  },
-  heroCtaText: {
-    color: '#14532D',
+  ledgerLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
-  filterRow: {
-    gap: 8,
-    paddingBottom: 14,
+  monthBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  filterText: {
-    fontSize: 13,
+  monthText: {
+    fontSize: 12,
     fontWeight: '600',
   },
-  emptyBox: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 28,
-    alignItems: 'center',
-    marginTop: 6,
+  totalAmount: {
+    fontFamily: SERIF_FONT,
+    fontSize: 34,
+    fontWeight: '600',
+    letterSpacing: -0.6,
+    marginBottom: 12,
   },
-  emptyIcon: {
-    fontSize: 40,
-    marginBottom: 10,
+  ledgerBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    gap: 10,
+  },
+  ledgerSub: {
+    fontSize: 12.5,
+    flex: 1,
+  },
+  filterRow: {
+    gap: 10,
+    paddingVertical: 4,
+    paddingBottom: 16,
+  },
+  emptyWrap: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 16,
   },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 18,
+    textAlign: 'center',
+    marginTop: 10,
     marginBottom: 6,
   },
   emptySub: {
-    fontSize: 13,
+    fontSize: 13.5,
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 16,
+    lineHeight: 21,
+    marginBottom: 20,
   },
-  emptyBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 12,
+  fabWrap: {
+    position: 'absolute',
+    right: 20,
+    bottom: 18,
   },
-  emptyBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+  fabDisc: {
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { ThemeMode, WebDavConfig } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
-import { CURRENCY_OPTIONS } from '../theme/tokens';
+import { CURRENCY_OPTIONS, GAP, SERIF_FONT } from '../theme/tokens';
 import {
   exportEntriesToCsv,
   parseAndValidateBackup,
@@ -30,6 +29,13 @@ import {
   WEBDAV_PRESETS,
 } from '../services/webdav';
 import { ConfirmModal } from '../components/ConfirmModal';
+import {
+  InkBox,
+  InkBtn,
+  InkChip,
+  InkHair,
+  InkSec,
+} from '../ink/InkPrimitives';
 
 interface SettingsScreenProps {
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
@@ -112,7 +118,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
 
   const handleSaveDav = async () => {
     await updateWebDavConfig(davForm);
-    onToast('WebDAV 配置已保存到本机', 'success');
+    onToast('WebDAV 配置已留在本地', 'success');
   };
 
   const handleTestDav = async () => {
@@ -144,7 +150,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         lastSyncDirection: 'upload',
       };
       await updateWebDavConfig(syncedConfig);
-      setDavStatus('备份已成功上传到 WebDAV');
+      setDavStatus('备份已稳稳传到 WebDAV');
       onToast('已上传最新备份到 WebDAV', 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '上传备份失败';
@@ -188,7 +194,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         });
       }
       onToast(
-        `${mode === 'replace' ? '覆盖恢复' : '智能合并'}成功：${res.jarCount} 个存钱罐、${res.entryCount} 笔记录`,
+        `${mode === 'replace' ? '覆盖恢复' : '智能合并'}完成：${res.jarCount} 只罐子、${res.entryCount} 笔账`,
         'success'
       );
     } catch (err) {
@@ -199,527 +205,361 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
   };
 
   const THEME_OPTIONS: { key: ThemeMode; label: string }[] = [
-    { key: 'system', label: '跟随系统' },
-    { key: 'light', label: '浅色' },
-    { key: 'dark', label: '深色' },
+    { key: 'system', label: '跟着手机' },
+    { key: 'light', label: '浅色纸面' },
+    { key: 'dark', label: '暖黑纸面' },
   ];
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: palette.background }]}
+      style={[styles.container, { backgroundColor: palette.bg }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.title, { color: palette.text }]}>设置与备份</Text>
-      <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-        数据完全归你所有，支持本地导出与自托管 WebDAV 同步
+      <Text style={[styles.kicker, { color: palette.text2 }]}>
+        账本归你，不经任何第三方服务器
       </Text>
+      <Text style={[styles.title, { color: palette.text }]}>设置</Text>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Text style={[styles.cardTitle, { color: palette.text }]}>
-          外观与偏好
-        </Text>
-
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          主题外观
-        </Text>
-        <View style={styles.chipRow}>
-          {THEME_OPTIONS.map((opt) => {
-            const active = state.settings.themeMode === opt.key;
-            return (
-              <Pressable
-                key={opt.key}
-                onPress={() => updateSettings({ themeMode: opt.key })}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active
-                      ? palette.primary
-                      : palette.surfaceMuted,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? '#FFFFFF' : palette.textSecondary },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          货币符号
-        </Text>
-        <View style={styles.chipRow}>
-          {CURRENCY_OPTIONS.map((c) => {
-            const active = state.settings.currencySymbol === c.symbol;
-            return (
-              <Pressable
-                key={c.symbol}
-                onPress={() => updateSettings({ currencySymbol: c.symbol })}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active
-                      ? palette.primary
-                      : palette.surfaceMuted,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? '#FFFFFF' : palette.textSecondary },
-                  ]}
-                >
-                  {c.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View
-          style={[styles.switchRow, { borderTopColor: palette.border }]}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.switchTitle, { color: palette.text }]}>
-              隐私遮罩模式
-            </Text>
-            <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-              隐藏首页与统计页中的具体金额数字
-            </Text>
-          </View>
-          <Switch
-            value={state.settings.hideAmounts}
-            onValueChange={(val) => updateSettings({ hideAmounts: val })}
-            trackColor={{ false: palette.border, true: palette.primary }}
+      <InkSec title="纸面与习惯" palette={palette} seed={1} style={{ marginTop: 10 }} />
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>外观纸面</Text>
+      <View style={styles.chipRow}>
+        {THEME_OPTIONS.map((opt) => (
+          <InkChip
+            key={opt.key}
+            label={opt.label}
+            on={state.settings.themeMode === opt.key}
+            palette={palette}
+            onPress={() => updateSettings({ themeMode: opt.key })}
           />
-        </View>
+        ))}
       </View>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Text style={[styles.cardTitle, { color: palette.text }]}>
-          本地备份与导出
-        </Text>
-        <Text style={[styles.cardDesc, { color: palette.textMuted }]}>
-          支持导出完整 JSON 备份用于换机恢复，或导出 CSV 明细与记账软件/表格对账。
-        </Text>
-
-        <View style={styles.buttonGrid}>
-          <Pressable
-            onPress={handleExportJson}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.primarySoft },
-            ]}
-          >
-            <Ionicons
-              name="download-outline"
-              size={18}
-              color={palette.primary}
-            />
-            <Text style={[styles.actionBtnText, { color: palette.primary }]}>
-              导出 JSON 备份
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handleExportCsv}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.surfaceMuted },
-            ]}
-          >
-            <Ionicons
-              name="document-text-outline"
-              size={18}
-              color={palette.text}
-            />
-            <Text style={[styles.actionBtnText, { color: palette.text }]}>
-              导出 CSV 明细
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handlePickImportJson}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtnFull,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.border,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Ionicons
-              name="push-outline"
-              size={18}
-              color={palette.text}
-            />
-            <Text style={[styles.actionBtnText, { color: palette.text }]}>
-              从 JSON 备份文件导入恢复
-            </Text>
-          </Pressable>
-        </View>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>币种符号</Text>
+      <View style={styles.chipRow}>
+        {CURRENCY_OPTIONS.map((c) => (
+          <InkChip
+            key={c.symbol}
+            label={c.label}
+            on={state.settings.currencySymbol === c.symbol}
+            palette={palette}
+            onPress={() => updateSettings({ currencySymbol: c.symbol })}
+          />
+        ))}
       </View>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Text style={[styles.cardTitle, { color: palette.text }]}>
-          WebDAV 云同步
-        </Text>
-        <Text style={[styles.cardDesc, { color: palette.textMuted }]}>
-          直接连接你自己的坚果云、Nextcloud 或 NAS，零服务器费用且不经任何第三方中转。
-        </Text>
-
-        <View style={styles.chipRow}>
-          {WEBDAV_PRESETS.map((preset) => (
-            <Pressable
-              key={preset.id}
-              onPress={() => {
-                setDavForm((prev) => ({
-                  ...prev,
-                  serverUrl: preset.serverUrl,
-                  remotePath: prev.remotePath || preset.remotePath,
-                }));
-                setDavHint(preset.hint);
-              }}
-              style={[
-                styles.chip,
-                { backgroundColor: palette.surfaceMuted },
-              ]}
-            >
-              <Text style={[styles.chipText, { color: palette.text }]}>
-                {preset.name}
-              </Text>
-            </Pressable>
-          ))}
+      <InkHair color={palette.line} seed={3} style={{ marginVertical: 14 }} />
+      <View style={styles.switchRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.switchTitle, { color: palette.text }]}>
+            把金额先遮起来
+          </Text>
+          <Text style={[styles.switchSub, { color: palette.text2 }]}>
+            在外头打开时，数字会显示成 ****
+          </Text>
         </View>
+        <Switch
+          value={state.settings.hideAmounts}
+          onValueChange={(val) => updateSettings({ hideAmounts: val })}
+          trackColor={{ false: palette.line, true: palette.cta }}
+        />
+      </View>
 
-        <Text style={[styles.hintBox, { color: palette.textSecondary }]}>
-          提示：{davHint}
-        </Text>
+      <InkSec title="本地备份" palette={palette} seed={5} />
+      <Text style={[styles.desc, { color: palette.text2 }]}>
+        JSON 用于换机完整恢复；CSV 表格带 UTF-8 编码，方便和你的开源记账 APP 对账。
+      </Text>
+      <View style={styles.btnPair}>
+        <InkBtn
+          label="导出 JSON"
+          palette={palette}
+          primary
+          disabled={busyAction !== null}
+          onPress={handleExportJson}
+          style={{ flex: 1 }}
+        />
+        <InkBtn
+          label="导出 CSV"
+          palette={palette}
+          disabled={busyAction !== null}
+          onPress={handleExportCsv}
+          style={{ flex: 1 }}
+        />
+      </View>
+      <InkBtn
+        label="从本地 JSON 备份恢复"
+        palette={palette}
+        disabled={busyAction !== null}
+        onPress={handlePickImportJson}
+        style={{ marginTop: 10 }}
+      />
 
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          服务器地址 (URL)
-        </Text>
+      <InkSec title="WebDAV 云同步" palette={palette} seed={7} />
+      <Text style={[styles.desc, { color: palette.text2 }]}>
+        连你自己的坚果云、Nextcloud 或 NAS，零服务器成本。
+      </Text>
+      <View style={styles.chipRow}>
+        {WEBDAV_PRESETS.map((preset) => (
+          <InkChip
+            key={preset.id}
+            label={preset.name}
+            on={davForm.serverUrl === preset.serverUrl}
+            palette={palette}
+            onPress={() => {
+              setDavForm((prev) => ({
+                ...prev,
+                serverUrl: preset.serverUrl,
+                remotePath: prev.remotePath || preset.remotePath,
+              }));
+              setDavHint(preset.hint);
+            }}
+          />
+        ))}
+      </View>
+      <Text style={[styles.hintBox, { color: palette.text2 }]}>{davHint}</Text>
+
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>服务器地址</Text>
+      <InkBox
+        fill={palette.surface}
+        line={palette.pen}
+        strokeWidth={1.2}
+        radius={12}
+        seed={11}
+        shiftX={0}
+        shiftY={0}
+      >
         <TextInput
           value={davForm.serverUrl}
           onChangeText={(v) => setDavForm((p) => ({ ...p, serverUrl: v }))}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="https://dav.jianguoyun.com/dav/"
-          placeholderTextColor={palette.textMuted}
-          style={[
-            styles.input,
-            {
-              color: palette.text,
-              backgroundColor: palette.surfaceMuted,
-              borderColor: palette.border,
-            },
-          ]}
+          placeholderTextColor={palette.text3}
+          style={[styles.input, { color: palette.text }]}
         />
+      </InkBox>
 
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          远程备份路径
-        </Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>远程路径</Text>
+      <InkBox
+        fill={palette.surface}
+        line={palette.pen}
+        strokeWidth={1.2}
+        radius={12}
+        seed={12}
+        shiftX={0}
+        shiftY={0}
+      >
         <TextInput
           value={davForm.remotePath}
           onChangeText={(v) => setDavForm((p) => ({ ...p, remotePath: v }))}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="SaveJar/savejar-backup.json"
-          placeholderTextColor={palette.textMuted}
-          style={[
-            styles.input,
-            {
-              color: palette.text,
-              backgroundColor: palette.surfaceMuted,
-              borderColor: palette.border,
-            },
-          ]}
+          placeholderTextColor={palette.text3}
+          style={[styles.input, { color: palette.text }]}
         />
+      </InkBox>
 
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          账号 / 用户名
-        </Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>账号</Text>
+      <InkBox
+        fill={palette.surface}
+        line={palette.pen}
+        strokeWidth={1.2}
+        radius={12}
+        seed={13}
+        shiftX={0}
+        shiftY={0}
+      >
         <TextInput
           value={davForm.username}
           onChangeText={(v) => setDavForm((p) => ({ ...p, username: v }))}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="邮箱或 WebDAV 用户名"
-          placeholderTextColor={palette.textMuted}
-          style={[
-            styles.input,
-            {
-              color: palette.text,
-              backgroundColor: palette.surfaceMuted,
-              borderColor: palette.border,
-            },
-          ]}
+          placeholderTextColor={palette.text3}
+          style={[styles.input, { color: palette.text }]}
         />
+      </InkBox>
 
-        <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
-          应用专用密码
-        </Text>
-        <View style={styles.passwordWrap}>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        应用专用密码
+      </Text>
+      <View style={styles.passwordWrap}>
+        <InkBox
+          fill={palette.surface}
+          line={palette.pen}
+          strokeWidth={1.2}
+          radius={12}
+          seed={14}
+          shiftX={0}
+          shiftY={0}
+          style={{ flex: 1 }}
+        >
           <TextInput
             value={davForm.password}
             onChangeText={(v) => setDavForm((p) => ({ ...p, password: v }))}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="填入第三方应用密码（手机端安全加密存储）"
-            placeholderTextColor={palette.textMuted}
-            style={[
-              styles.input,
-              {
-                flex: 1,
-                color: palette.text,
-                backgroundColor: palette.surfaceMuted,
-                borderColor: palette.border,
-              },
-            ]}
+            placeholder="第三方应用密码（手机端安全加密存）"
+            placeholderTextColor={palette.text3}
+            style={[styles.input, { color: palette.text }]}
           />
-          <Pressable
-            onPress={() => setShowPassword((v) => !v)}
-            style={[
-              styles.eyeBtn,
-              {
-                backgroundColor: palette.surfaceMuted,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-              size={18}
-              color={palette.textSecondary}
-            />
-          </Pressable>
-        </View>
-
-        <View style={styles.davActionGrid}>
-          <Pressable
-            onPress={handleSaveDav}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.surfaceMuted },
-            ]}
-          >
-            <Text style={[styles.actionBtnText, { color: palette.text }]}>
-              保存配置
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={handleTestDav}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.surfaceMuted },
-            ]}
-          >
-            {busyAction === 'dav_test' ? (
-              <ActivityIndicator size="small" color={palette.primary} />
-            ) : (
-              <Text style={[styles.actionBtnText, { color: palette.primary }]}>
-                测试连接
-              </Text>
-            )}
-          </Pressable>
-          <Pressable
-            onPress={handleUploadDav}
-            disabled={busyAction !== null}
-            style={[styles.actionBtn, { backgroundColor: palette.primary }]}
-          >
-            {busyAction === 'dav_upload' ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text style={[styles.actionBtnText, { color: '#FFFFFF' }]}>
-                上传备份
-              </Text>
-            )}
-          </Pressable>
-          <Pressable
-            onPress={handleDownloadDav}
-            disabled={busyAction !== null}
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.primary,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            {busyAction === 'dav_download' ? (
-              <ActivityIndicator size="small" color={palette.primary} />
-            ) : (
-              <Text style={[styles.actionBtnText, { color: palette.primary }]}>
-                从云端恢复
-              </Text>
-            )}
-          </Pressable>
-        </View>
-
-        {davStatus ? (
-          <Text style={[styles.statusText, { color: palette.textSecondary }]}>
-            {davStatus}
-          </Text>
-        ) : null}
-
-        {webDavConfig.lastSyncedAt ? (
-          <Text style={[styles.syncMeta, { color: palette.textMuted }]}>
-            上次{webDavConfig.lastSyncDirection === 'download' ? '恢复' : '上传'}
-            ：{new Date(webDavConfig.lastSyncedAt).toLocaleString()}
-          </Text>
-        ) : null}
+        </InkBox>
+        <Pressable
+          onPress={() => setShowPassword((v) => !v)}
+          style={styles.eyeWrap}
+        >
+          <Ionicons
+            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+            size={19}
+            color={palette.text2}
+          />
+        </Pressable>
       </View>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Text style={[styles.cardTitle, { color: palette.text }]}>
-          数据管理与关于
-        </Text>
-        <View style={styles.dangerRow}>
-          <Pressable
-            onPress={() => setConfirmReset(true)}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.surfaceMuted },
-            ]}
-          >
-            <Text style={[styles.actionBtnText, { color: palette.text }]}>
-              载入示例数据
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setConfirmClear(true)}
-            style={[
-              styles.actionBtn,
-              { backgroundColor: palette.dangerSoft },
-            ]}
-          >
-            <Text style={[styles.actionBtnText, { color: palette.danger }]}>
-              清空全部数据
-            </Text>
-          </Pressable>
-        </View>
-        <Text style={[styles.aboutText, { color: palette.textMuted }]}>
-          SaveJar 攒罐 v1.0.0 · MIT 开源协议 · 纯本地存储，不收集任何个人财务数据。
-        </Text>
+      <View style={[styles.btnPair, { marginTop: 14 }]}>
+        <InkBtn
+          label="保存配置"
+          palette={palette}
+          small
+          disabled={busyAction !== null}
+          onPress={handleSaveDav}
+          style={{ flex: 1 }}
+        />
+        <InkBtn
+          label={busyAction === 'dav_test' ? '测试中…' : '测试连接'}
+          palette={palette}
+          small
+          disabled={busyAction !== null}
+          onPress={handleTestDav}
+          style={{ flex: 1 }}
+        />
       </View>
+      <View style={[styles.btnPair, { marginTop: 10 }]}>
+        <InkBtn
+          label={busyAction === 'dav_upload' ? '上传中…' : '上传备份'}
+          palette={palette}
+          accent
+          small
+          disabled={busyAction !== null}
+          onPress={handleUploadDav}
+          style={{ flex: 1 }}
+        />
+        <InkBtn
+          label={busyAction === 'dav_download' ? '拉取中…' : '从云端恢复'}
+          palette={palette}
+          primary
+          small
+          disabled={busyAction !== null}
+          onPress={handleDownloadDav}
+          style={{ flex: 1 }}
+        />
+      </View>
+
+      {davStatus ? (
+        <Text style={[styles.statusText, { color: palette.text }]}>
+          {davStatus}
+        </Text>
+      ) : null}
+      {webDavConfig.lastSyncedAt ? (
+        <Text style={[styles.syncMeta, { color: palette.text3 }]}>
+          上次{webDavConfig.lastSyncDirection === 'download' ? '恢复' : '上传'}：
+          {new Date(webDavConfig.lastSyncedAt).toLocaleString()}
+        </Text>
+      ) : null}
+
+      <InkSec title="账本与关于" palette={palette} seed={9} />
+      <View style={styles.btnPair}>
+        <InkBtn
+          label="恢复示例罐子"
+          palette={palette}
+          small
+          onPress={() => setConfirmReset(true)}
+          style={{ flex: 1 }}
+        />
+        <InkBtn
+          label="清空全部数据"
+          palette={palette}
+          danger
+          small
+          onPress={() => setConfirmClear(true)}
+          style={{ flex: 1 }}
+        />
+      </View>
+
+      <Text style={[styles.aboutText, { color: palette.text3 }]}>
+        SaveJar 攒罐 · MIT 开源 · github.com/Lee-Chujiu/savejar
+      </Text>
 
       {pendingImport && (
         <View style={styles.importOverlay}>
-          <View
-            style={[
-              styles.importCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+          <InkBox
+            fill={palette.sheet}
+            line={palette.text}
+            strokeWidth={1.8}
+            radius={18}
+            seed={31}
+            shiftX={2.5}
+            shiftY={3}
+            style={{ width: '100%', maxWidth: 360 }}
+            contentStyle={styles.importCard}
           >
             <Text style={[styles.importTitle, { color: palette.text }]}>
-              确认导入备份
+              怎么把这份备份合进来？
             </Text>
-            <Text
-              style={[styles.importMessage, { color: palette.textSecondary }]}
-            >
+            <Text style={[styles.importMessage, { color: palette.text2 }]}>
               来源：{pendingImport.source}
-              {'\n'}包含 {pendingImport.jarCount} 个存钱罐、
-              {pendingImport.entryCount} 笔存取记录。请选择导入方式：
+              {'\n'}里面有 {pendingImport.jarCount} 只罐子、
+              {pendingImport.entryCount} 笔账。
             </Text>
-            <Pressable
+            <InkBtn
+              label="智能合并（保留现有并补全）"
+              palette={palette}
+              accent
               onPress={() => void applyPendingImport('merge')}
-              style={[
-                styles.importBtn,
-                { backgroundColor: palette.primary },
-              ]}
-            >
-              <Text style={styles.importBtnLight}>
-                智能合并（保留现有数据并补全缺失记录）
-              </Text>
-            </Pressable>
-            <Pressable
+            />
+            <InkBtn
+              label="完全覆盖恢复"
+              palette={palette}
+              danger
               onPress={() => void applyPendingImport('replace')}
-              style={[
-                styles.importBtn,
-                { backgroundColor: palette.dangerSoft },
-              ]}
-            >
-              <Text style={[styles.importBtnText, { color: palette.danger }]}>
-                完全覆盖恢复（替换为备份文件内容）
-              </Text>
-            </Pressable>
-            <Pressable
+            />
+            <InkBtn
+              label="先不导了"
+              palette={palette}
               onPress={() => setPendingImport(null)}
-              style={[
-                styles.importBtn,
-                { backgroundColor: palette.surfaceMuted },
-              ]}
-            >
-              <Text style={[styles.importBtnText, { color: palette.text }]}>
-                取消
-              </Text>
-            </Pressable>
-          </View>
+            />
+          </InkBox>
         </View>
       )}
 
       <ConfirmModal
         visible={confirmReset}
         palette={palette}
-        title="载入示例数据"
-        message="这会用 3 个示例存钱罐替换当前数据，方便体验功能。建议先导出当前备份。"
-        confirmLabel="载入示例"
+        title="换回示例罐子？"
+        message="这会用 3 只示例存钱罐替换现在的账本，建议先导出备份。"
+        confirmLabel="换回示例"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           setConfirmReset(false);
           resetToSampleData();
-          onToast('已载入示例存钱罐数据', 'info');
+          onToast('已载入示例罐子', 'info');
         }}
       />
 
       <ConfirmModal
         visible={confirmClear}
         palette={palette}
-        title="清空全部数据"
-        message="将清空所有存钱罐与存取记录且不可撤销，确定继续吗？"
+        title="清空全部数据？"
+        message="所有存钱罐和存取记录都会清空，且没法撤销。"
         confirmLabel="确认清空"
         destructive
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
           setConfirmClear(false);
           clearAllData();
-          onToast('已清空所有本地数据', 'info');
+          onToast('已清空本机账本', 'info');
         }}
       />
     </ScrollView>
@@ -731,145 +571,89 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingBottom: 36,
+    paddingHorizontal: GAP.page,
+    paddingTop: 18,
+    paddingBottom: 42,
+  },
+  kicker: {
+    fontSize: 12,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontFamily: SERIF_FONT,
+    fontSize: 34,
+    fontWeight: '500',
+    lineHeight: 40,
+    marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 12,
-    marginTop: 2,
-    marginBottom: 16,
-  },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 14,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  cardDesc: {
-    fontSize: 12,
-    lineHeight: 18,
+  desc: {
+    fontSize: 13,
+    lineHeight: 20,
     marginBottom: 12,
   },
   fieldLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 10,
-    marginBottom: 6,
+    fontSize: 13,
+    fontWeight: '500',
+    marginTop: 12,
+    marginBottom: 8,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    gap: 10,
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    gap: 10,
+    gap: 12,
   },
   switchTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   switchSub: {
-    fontSize: 12,
+    fontSize: 12.5,
     marginTop: 2,
   },
-  buttonGrid: {
+  btnPair: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  davActionGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-  },
-  actionBtn: {
-    width: '48.4%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: 12,
-  },
-  actionBtnFull: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: 12,
-  },
-  actionBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
+    gap: 10,
   },
   hintBox: {
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 8,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
   },
   input: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
     fontSize: 14,
   },
   passwordWrap: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
-  eyeBtn: {
-    width: 44,
-    borderRadius: 12,
-    borderWidth: 1,
+  eyeWrap: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
   statusText: {
-    fontSize: 12,
+    fontSize: 12.5,
     marginTop: 10,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   syncMeta: {
-    fontSize: 11,
+    fontSize: 11.5,
     marginTop: 6,
-  },
-  dangerRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 6,
-    marginBottom: 14,
   },
   aboutText: {
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 24,
   },
   importOverlay: {
     position: 'absolute',
@@ -877,41 +661,23 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(0,0,0,0.48)',
+    backgroundColor: 'rgba(25,25,24,0.42)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   importCard: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: 20,
-    borderWidth: 1,
     padding: 20,
     gap: 10,
   },
   importTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: SERIF_FONT,
+    fontSize: 19,
+    fontWeight: '600',
   },
   importMessage: {
-    fontSize: 13,
+    fontSize: 13.5,
     lineHeight: 20,
     marginBottom: 4,
-  },
-  importBtn: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  importBtnLight: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  importBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
   },
 });

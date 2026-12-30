@@ -1,5 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import type { ThemePalette } from '../theme/tokens';
+import { InkBox } from '../ink/InkPrimitives';
 
 export interface ToastState {
   message: string;
@@ -8,23 +10,28 @@ export interface ToastState {
 
 interface ToastBannerProps {
   toast: ToastState | null;
+  palette: ThemePalette;
 }
 
-export function ToastBanner({ toast }: ToastBannerProps) {
+export function ToastBanner({ toast, palette }: ToastBannerProps) {
   if (!toast) return null;
 
-  const bg =
-    toast.tone === 'error'
-      ? '#991B1B'
-      : toast.tone === 'info'
-        ? '#1E293B'
-        : '#14532D';
+  const fill = toast.tone === 'error' ? palette.cta : palette.btn;
+  const fg = toast.tone === 'error' ? palette.onCta : palette.btnInk;
 
   return (
     <View style={styles.wrapper} pointerEvents="none">
-      <View style={[styles.pill, { backgroundColor: bg }]}>
-        <Text style={styles.text}>{toast.message}</Text>
-      </View>
+      <InkBox
+        fill={fill}
+        radius={15}
+        seed={toast.message.length + 7}
+        shiftX={0}
+        shiftY={0}
+        bow={1.8}
+        contentStyle={styles.pill}
+      >
+        <Text style={[styles.text, { color: fg }]}>{toast.message}</Text>
+      </InkBox>
     </View>
   );
 }
@@ -32,27 +39,20 @@ export function ToastBanner({ toast }: ToastBannerProps) {
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    top: 56,
-    left: 16,
-    right: 16,
+    bottom: 84,
+    left: 20,
+    right: 20,
     alignItems: 'center',
     zIndex: 100,
   },
   pill: {
-    paddingVertical: 10,
+    paddingVertical: 11,
     paddingHorizontal: 18,
-    borderRadius: 999,
-    maxWidth: 420,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    maxWidth: 380,
   },
   text: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     textAlign: 'center',
   },
 });
