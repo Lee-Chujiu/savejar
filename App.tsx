@@ -84,6 +84,18 @@ function MainApp() {
       'savejar-anthropic-open-fonts',
       'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Klee+One:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap'
     );
+
+    const addMeta = (name: string, content: string) => {
+      if (document.querySelector(`meta[name="${name}"]`)) return;
+      const meta = document.createElement('meta');
+      meta.name = name;
+      meta.content = content;
+      document.head.appendChild(meta);
+    };
+    addMeta('apple-mobile-web-app-capable', 'yes');
+    addMeta('apple-mobile-web-app-title', 'SaveJar');
+    addMeta('mobile-web-app-capable', 'yes');
+    addMeta('theme-color', '#FAF9F5');
   }, []);
 
   // 按当前语言动态切换全局 Web 字体（跳过矢量图标字体）

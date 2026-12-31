@@ -39,12 +39,27 @@ export function JarsScreen({
   onCreateJar,
   onQuickDeposit,
 }: JarsScreenProps) {
-  const { state, palette, jarSummaries, overallStats, updateSettings } =
-    useSavings();
+  const {
+    state,
+    palette,
+    jarSummaries,
+    overallStats,
+    updateSettings,
+    clearAllData,
+  } = useSavings();
   const { city, forecast, effectiveNow, override, loading } = useSky();
 
   const [filter, setFilter] = useState<FilterTab>('active');
   const [skySheetOpen, setSkySheetOpen] = useState(false);
+
+  const isPureSample =
+    state.jars.length > 0 &&
+    state.jars.every((j) =>
+      ['jar_emergency', 'jar_travel', 'jar_device', 'jar_camera'].includes(j.id)
+    ) &&
+    state.entries.every(
+      (e) => e.id.startsWith('entry_demo_') || e.id.startsWith('entry_cel_')
+    );
 
   const { currencySymbol, hideAmounts, language: lang } = state.settings;
   const t = STRINGS[lang];
@@ -298,6 +313,38 @@ export function JarsScreen({
             />
           ))
         )}
+
+        {isPureSample && (
+          <Pressable
+            onPress={clearAllData}
+            style={({ pressed }) => [
+              styles.sampleHintWrap,
+              { opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <InkBox
+              fill={palette.soft}
+              line={palette.pen}
+              strokeWidth={1.3}
+              radius={14}
+              seed={77}
+              shiftX={0}
+              shiftY={0}
+              contentStyle={styles.sampleHintInner}
+            >
+              <Text style={[styles.sampleHintText, { color: palette.text2 }]}>
+                {lang === 'en'
+                  ? 'Viewing sample jars — tap here to start your own clean ledger'
+                  : '当前是示例罐子 · 点这里一键清空，开始记自己的第一笔'}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={15}
+                color={palette.text2}
+              />
+            </InkBox>
+          </Pressable>
+        )}
       </ScrollView>
 
       {/* 静态手绘赤陶圆钮 FAB */}
@@ -444,5 +491,21 @@ const styles = StyleSheet.create({
     height: 58,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sampleHintWrap: {
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  sampleHintInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 8,
+  },
+  sampleHintText: {
+    fontSize: 12.5,
+    flex: 1,
   },
 });

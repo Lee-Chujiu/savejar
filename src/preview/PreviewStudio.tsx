@@ -99,6 +99,14 @@ export function PreviewStudio({
     return <View style={styles.plainFull}>{children}</View>;
   }
 
+  // 真实手机浏览器（< 600px 且未显式携带 ?preview=1）直接全屏展示纯净 App，方便朋友当 PWA 使用
+  const forcePreview =
+    typeof window !== 'undefined' &&
+    window.location.search.includes('preview=1');
+  if (winW < 600 && !forcePreview) {
+    return <View style={styles.plainFull}>{children}</View>;
+  }
+
   const preset = DEVICES.find((d) => d.key === device) ?? DEVICES[0];
   const deskBg = palette.isDark ? '#141311' : '#EFECE4';
   const isWideDesktop = winW >= 880;
