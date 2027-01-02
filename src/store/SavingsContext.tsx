@@ -69,6 +69,10 @@ export interface CreateEntryInput {
   note?: string;
 }
 
+export interface UpdateEntryInput extends CreateEntryInput {
+  id: string;
+}
+
 interface SavingsContextValue {
   ready: boolean;
   state: SavingsDataState;
@@ -81,6 +85,7 @@ interface SavingsContextValue {
   toggleArchiveJar: (jarId: string) => void;
   deleteJar: (jarId: string) => void;
   addEntry: (input: CreateEntryInput) => SavingsEntry;
+  updateEntry: (input: UpdateEntryInput) => void;
   deleteEntry: (entryId: string) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   importBackupJson: (
@@ -254,6 +259,31 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
     [commitState]
   );
 
+  const updateEntry = useCallback(
+    (input: UpdateEntryInput) => {
+      const nowIso = new Date().toISOString();
+      commitState((prev) => ({
+        ...prev,
+        entries: prev.entries.map((e) =>
+          e.id === input.id
+            ? {
+                ...e,
+                jarId: input.jarId,
+                type: input.type,
+                amount: roundMoney(input.amount),
+                date: input.date,
+                note: input.note?.trim() || undefined,
+              }
+            : e
+        ),
+        jars: prev.jars.map((j) =>
+          j.id === input.jarId ? { ...j, updatedAt: nowIso } : j
+        ),
+      }));
+    },
+    [commitState]
+  );
+
   const deleteEntry = useCallback(
     (entryId: string) => {
       commitState((prev) => ({
@@ -375,6 +405,7 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
       toggleArchiveJar,
       deleteJar,
       addEntry,
+      updateEntry,
       deleteEntry,
       updateSettings,
       importBackupJson,
@@ -395,6 +426,7 @@ export function SavingsProvider({ children }: { children: React.ReactNode }) {
       toggleArchiveJar,
       deleteJar,
       addEntry,
+      updateEntry,
       deleteEntry,
       updateSettings,
       importBackupJson,

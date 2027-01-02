@@ -11,7 +11,12 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import type { AppLanguage, EntryType, JarSummary } from '../types/savings';
+import type {
+  AppLanguage,
+  EntryType,
+  JarSummary,
+  SavingsEntry,
+} from '../types/savings';
 import {
   DEPOSIT_NOTE_PRESETS,
   getFontFamily,
@@ -33,6 +38,7 @@ import {
 } from '../ink/InkPrimitives';
 
 export interface EntryFormValues {
+  id?: string;
   jarId: string;
   type: EntryType;
   amount: number;
@@ -48,13 +54,26 @@ interface EntryModalProps {
   jarSummaries: JarSummary[];
   initialJarId?: string;
   initialType?: EntryType;
+  editingEntry?: SavingsEntry | null;
   onClose: () => void;
   onSubmit: (values: EntryFormValues) => void;
 }
 
 const QUICK_AMOUNTS = [50, 100, 200, 500, 1000];
-const EN_DEPOSIT_NOTES = ['Paycheck', 'Skipped coffee', 'Spare change', 'Side gig', 'Sold item', 'Transfer'];
-const EN_WITHDRAW_NOTES = ['Goal reached', 'Short-term use', 'Emergency', 'Moved to jar'];
+const EN_DEPOSIT_NOTES = [
+  'Paycheck',
+  'Skipped coffee',
+  'Spare change',
+  'Side gig',
+  'Sold item',
+  'Transfer',
+];
+const EN_WITHDRAW_NOTES = [
+  'Goal reached',
+  'Short-term use',
+  'Emergency',
+  'Moved to jar',
+];
 
 export function EntryModal({
   visible,
@@ -64,13 +83,15 @@ export function EntryModal({
   jarSummaries,
   initialJarId,
   initialType = 'deposit',
+  editingEntry,
   onClose,
   onSubmit,
 }: EntryModalProps) {
   const isEn = lang === 'en';
   const displayFont = getFontFamily(lang, 'display');
   const activeJars = jarSummaries.filter((s) => s.jar.status === 'active');
-  const selectableJars = activeJars.length > 0 ? activeJars : jarSummaries;
+  const selectableJars =
+    editingEntry || activeJars.length === 0 ? jarSummaries : activeJars;
 
   const [type, setType] = useState<EntryType>(initialType);
   const [selectedJarId, setSelectedJarId] = useState<string>('');
@@ -81,41 +102,75 @@ export function EntryModal({
 
   useEffect(() => {
     if (!visible) return;
-    setType(initialType);
-    const preferred =
-      initialJarId && selectableJars.some((s) => s.jar.id === initialJarId)
-        ? initialJarId
-        : selectableJars[0]?.jar.id ?? '';
-    setSelectedJarId(preferred);
-    setAmountText('');
-    setDate(getTodayDateString());
-    setNote('');
+    if (editingEntry) {
+      setType(editingEntry.type);
+      setSelectedJarId(editingEntry.jarId);
+      setAmountText(String(editingEntry.amount));
+      setDate(editingEntry.date);
+      setNote(editingEntry.note ?? '');
+    } else {
+      setType(initialType);
+      const preferred =
+        initialJarId && selectableJars.some((s) => s.jar.id === initialJarId)
+          ? initialJarId
+          : selectableJars[0]?.jar.id ?? '';
+      setSelectedJarId(preferred);
+      setAmountText('');
+      setDate(getTodayDateString());
+      setNote('');
+    }
     setError('');
-  }, [visible, initialJarId, initialType, jarSummaries.length]);
+  }, [visible, initialJarId, initialType, editingEntry, jarSummaries.length]);
 
   const currentJarSummary = selectableJars.find(
     (s) => s.jar.id === selectedJarId
   );
 
+  // 计算当前存钱罐可用于取出的真实余额（如果正在编辑同一只罐子的记录，先还原该笔原影响）
+  const availableBalance = (() => {
+    if (!currentJarSummary) return 0;
+    let bal = currentJarSummary.savedAmount;
+    if (editingEntry && editingEntry.jarId === selectedJarId) {
+      bal =
+        editingEntry.type === 'deposit'
+          ? roundMoney(bal - editingEntry.amount)
+          : roundMoney(bal + editingEntry.amount);
+    }
+    return Math.max(0, roundMoney(bal));
+  })();
+
   const handleQuickAdd = (delta: number) => {
     const current = Number(amountText.replace(/,/g, ''));
     const next = roundMoney((Number.isFinite(current) ? current : 0) + delta);
     setAmountText(String(next));
+    setError('');
   };
 
   const handleSave = () => {
     if (!selectedJarId) {
-      setError('先摆上一只存钱罐吧');
+      setError(isEn ? 'Please create a jar first' : '先摆上一只存钱罐吧');
       return;
     }
     const parsed = Number(amountText.replace(/,/g, ''));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('填一个大于 0 的数字');
+      setError(isEn ? 'Enter an amount greater than 0' : '填一个大于 0 的数字');
+      return;
+    }
+    const rounded = roundMoney(parsed);
+    if (type === 'withdraw' && rounded > availableBalance) {
+      const maxStr = formatMoney(availableBalance, currencySymbol);
+      setError(
+        isEn
+          ? `Cannot withdraw more than available balance (${maxStr})`
+          : `最多可取出 ${maxStr}（不能超过罐子当前余额）`
+      );
       return;
     }
     const trimmedDate = date.trim();
     if (!isValidDateString(trimmedDate)) {
-      setError('日期格式应为 YYYY-MM-DD');
+      setError(
+        isEn ? 'Date must be in YYYY-MM-DD format' : '日期格式应为 YYYY-MM-DD'
+      );
       return;
     }
 
@@ -124,9 +179,10 @@ export function EntryModal({
     }
 
     onSubmit({
+      id: editingEntry?.id,
       jarId: selectedJarId,
       type,
-      amount: roundMoney(parsed),
+      amount: rounded,
       date: trimmedDate,
       note: note.trim() || undefined,
     });
@@ -140,6 +196,18 @@ export function EntryModal({
     : isDeposit
       ? DEPOSIT_NOTE_PRESETS
       : WITHDRAW_NOTE_PRESETS;
+
+  const modalTitle = editingEntry
+    ? isEn
+      ? 'Edit entry'
+      : '修改这笔记录'
+    : isEn
+      ? isDeposit
+        ? 'Drop into a jar'
+        : 'Withdraw from a jar'
+      : isDeposit
+        ? '往罐里存一笔'
+        : '从罐里取一笔';
 
   return (
     <Modal
@@ -159,9 +227,7 @@ export function EntryModal({
           ]}
         >
           <View style={styles.handleWrap}>
-            <View
-              style={[styles.handle, { backgroundColor: palette.pen }]}
-            />
+            <View style={[styles.handle, { backgroundColor: palette.pen }]} />
           </View>
           <Text
             style={[
@@ -169,15 +235,13 @@ export function EntryModal({
               { color: palette.text, fontFamily: displayFont },
             ]}
           >
-            {isEn
-              ? isDeposit
-                ? 'Drop into a jar'
-                : 'Withdraw from a jar'
-              : isDeposit
-                ? '往罐里存一笔'
-                : '从罐里取一笔'}
+            {modalTitle}
           </Text>
-          <InkHair color={palette.line} seed={8} style={{ marginHorizontal: 22 }} />
+          <InkHair
+            color={palette.line}
+            seed={8}
+            style={{ marginHorizontal: 22 }}
+          />
 
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -188,13 +252,19 @@ export function EntryModal({
                 label={isEn ? 'Deposit' : '存入攒钱'}
                 on={isDeposit}
                 palette={palette}
-                onPress={() => setType('deposit')}
+                onPress={() => {
+                  setType('deposit');
+                  setError('');
+                }}
               />
               <InkChip
                 label={isEn ? 'Withdraw' : '取出使用'}
                 on={!isDeposit}
                 palette={palette}
-                onPress={() => setType('withdraw')}
+                onPress={() => {
+                  setType('withdraw');
+                  setError('');
+                }}
               />
             </View>
 
@@ -212,7 +282,10 @@ export function EntryModal({
                   label={`${summary.jar.icon} · ${summary.jar.name}`}
                   on={summary.jar.id === selectedJarId}
                   palette={palette}
-                  onPress={() => setSelectedJarId(summary.jar.id)}
+                  onPress={() => {
+                    setSelectedJarId(summary.jar.id);
+                    setError('');
+                  }}
                 />
               ))}
             </ScrollView>
@@ -223,8 +296,17 @@ export function EntryModal({
               </Text>
               {currentJarSummary && (
                 <Text style={[styles.balanceHint, { color: palette.text2 }]}>
-                  {isEn ? 'Saved ' : '罐里已有 '}
-                  {formatMoney(currentJarSummary.savedAmount, currencySymbol)}
+                  {isEn
+                    ? isDeposit
+                      ? 'Saved '
+                      : 'Available '
+                    : isDeposit
+                      ? '罐里已有 '
+                      : '最多可取 '}
+                  {formatMoney(
+                    isDeposit ? currentJarSummary.savedAmount : availableBalance,
+                    currencySymbol
+                  )}
                 </Text>
               )}
             </View>
@@ -239,7 +321,10 @@ export function EntryModal({
             >
               <TextInput
                 value={amountText}
-                onChangeText={setAmountText}
+                onChangeText={(v) => {
+                  setAmountText(v);
+                  setError('');
+                }}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
                 placeholderTextColor={palette.text3}
@@ -276,13 +361,15 @@ export function EntryModal({
                   </InkBox>
                 </Pressable>
               ))}
+
               {isDeposit &&
                 currentJarSummary &&
                 currentJarSummary.remainingAmount > 0 && (
                   <Pressable
-                    onPress={() =>
-                      setAmountText(String(currentJarSummary.remainingAmount))
-                    }
+                    onPress={() => {
+                      setAmountText(String(currentJarSummary.remainingAmount));
+                      setError('');
+                    }}
                   >
                     <InkBox
                       fill={palette.tape}
@@ -302,6 +389,32 @@ export function EntryModal({
                     </InkBox>
                   </Pressable>
                 )}
+
+              {!isDeposit && availableBalance > 0 && (
+                <Pressable
+                  onPress={() => {
+                    setAmountText(String(availableBalance));
+                    setError('');
+                  }}
+                >
+                  <InkBox
+                    fill={palette.dangerSoft}
+                    radius={12}
+                    seed={97}
+                    shiftX={0}
+                    shiftY={0}
+                    contentStyle={styles.quickChipInner}
+                  >
+                    <Text
+                      style={[styles.quickChipText, { color: palette.danger }]}
+                    >
+                      {isEn
+                        ? `Withdraw all (${availableBalance})`
+                        : `全部取出 (${availableBalance})`}
+                    </Text>
+                  </InkBox>
+                </Pressable>
+              )}
             </View>
 
             <View style={styles.dateHeaderRow}>
@@ -417,13 +530,17 @@ export function EntryModal({
             />
             <InkBtn
               label={
-                isEn
-                  ? isDeposit
-                    ? 'Drop in'
-                    : 'Withdraw'
-                  : isDeposit
-                    ? '放进罐里'
-                    : '确认取出'
+                editingEntry
+                  ? isEn
+                    ? 'Save changes'
+                    : '保存修改'
+                  : isEn
+                    ? isDeposit
+                      ? 'Drop in'
+                      : 'Withdraw'
+                    : isDeposit
+                      ? '放进罐里'
+                      : '确认取出'
               }
               palette={palette}
               big

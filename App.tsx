@@ -10,9 +10,15 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import type { AppLanguage, EntryType, SavingsJar } from './src/types/savings';
+import type {
+  AppLanguage,
+  EntryType,
+  SavingsEntry,
+  SavingsJar,
+} from './src/types/savings';
 import { SavingsProvider, useSavings } from './src/store/SavingsContext';
 import { SkyProvider, useSky } from './src/store/SkyContext';
+import { useAppFonts } from './src/theme/loadFonts';
 import { JarsScreen } from './src/screens/JarsScreen';
 import { JarDetailScreen } from './src/screens/JarDetailScreen';
 import { LedgerScreen } from './src/screens/LedgerScreen';
@@ -31,6 +37,7 @@ import { STRINGS } from './src/i18n/translations';
 type TabKey = 'jars' | 'ledger' | 'stats' | 'settings';
 
 function MainApp() {
+  const fontsLoaded = useAppFonts();
   const {
     ready,
     state,
@@ -39,6 +46,7 @@ function MainApp() {
     createJar,
     updateJar,
     addEntry,
+    updateEntry,
     updateSettings,
     loadScenario,
   } = useSavings();
@@ -55,6 +63,7 @@ function MainApp() {
   const [entryModalVisible, setEntryModalVisible] = useState(false);
   const [entryJarId, setEntryJarId] = useState<string | undefined>(undefined);
   const [entryType, setEntryType] = useState<EntryType>('deposit');
+  const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
 
   const [coinBurstId, setCoinBurstId] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -178,8 +187,16 @@ function MainApp() {
       openCreateJar();
       return;
     }
+    setEditingEntry(null);
     setEntryJarId(jarId);
     setEntryType(type);
+    setEntryModalVisible(true);
+  };
+
+  const openEditEntry = (entry: SavingsEntry) => {
+    setEditingEntry(entry);
+    setEntryJarId(entry.jarId);
+    setEntryType(entry.type);
     setEntryModalVisible(true);
   };
 
@@ -239,7 +256,7 @@ function MainApp() {
     showToast(msg, 'info');
   };
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={[styles.loader, { backgroundColor: palette.bg }]}>
         <ActivityIndicator size="large" color={palette.cta} />
@@ -276,6 +293,7 @@ function MainApp() {
               onBack={() => setSelectedJarId(null)}
               onEditJar={openEditJar}
               onOpenEntry={(id, type) => openEntryModal(id, type)}
+              onEditEntry={openEditEntry}
               onToast={showToast}
             />
           ) : activeTab === 'jars' ? (
@@ -287,6 +305,7 @@ function MainApp() {
           ) : activeTab === 'ledger' ? (
             <LedgerScreen
               onAddEntry={() => openEntryModal(undefined, 'deposit')}
+              onEditEntry={openEditEntry}
               onToast={showToast}
             />
           ) : activeTab === 'stats' ? (
@@ -380,22 +399,43 @@ function MainApp() {
         jarSummaries={jarSummaries}
         initialJarId={entryJarId}
         initialType={entryType}
-        onClose={() => setEntryModalVisible(false)}
+        editingEntry={editingEntry}
+        onClose={() => {
+          setEntryModalVisible(false);
+          setEditingEntry(null);
+        }}
         onSubmit={(values) => {
-          addEntry(values);
           const jarName =
             state.jars.find((j) => j.id === values.jarId)?.name ??
             (lang === 'en' ? 'Jar' : '存钱罐');
           const amt = formatMoney(values.amount, state.settings.currencySymbol);
-          if (values.type === 'deposit') {
-            setCoinBurstId((n) => n + 1);
+          if (values.id) {
+            updateEntry({
+              id: values.id,
+              jarId: values.jarId,
+              type: values.type,
+              amount: values.amount,
+              date: values.date,
+              note: values.note,
+            });
+            showToast(
+              lang === 'en'
+                ? `Updated entry (${amt})`
+                : `已修改记录（${amt}）`
+            );
+          } else {
+            addEntry(values);
+            if (values.type === 'deposit') {
+              setCoinBurstId((n) => n + 1);
+            }
+            showToast(
+              lang === 'en'
+                ? `${values.type === 'deposit' ? 'Dropped' : 'Withdrew'} ${amt} · ${jarName}`
+                : `已向「${jarName}」${values.type === 'deposit' ? '存入' : '取出'} ${amt}`
+            );
           }
-          showToast(
-            lang === 'en'
-              ? `${values.type === 'deposit' ? 'Dropped' : 'Withdrew'} ${amt} · ${jarName}`
-              : `已向「${jarName}」${values.type === 'deposit' ? '存入' : '取出'} ${amt}`
-          );
           setEntryModalVisible(false);
+          setEditingEntry(null);
         }}
       />
     </SafeAreaView>

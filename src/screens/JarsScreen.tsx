@@ -17,6 +17,7 @@ import { JarCard } from '../components/JarCard';
 import { EmptyJarArt } from '../ink/InkIllustrations';
 import { SkyWindowScene } from '../sky/SkyWindowScene';
 import { SkySheetModal } from '../sky/SkySheetModal';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   InkBox,
   InkBtn,
@@ -51,6 +52,7 @@ export function JarsScreen({
 
   const [filter, setFilter] = useState<FilterTab>('active');
   const [skySheetOpen, setSkySheetOpen] = useState(false);
+  const [confirmClearSample, setConfirmClearSample] = useState(false);
 
   const isPureSample =
     state.jars.length > 0 &&
@@ -316,7 +318,7 @@ export function JarsScreen({
 
         {isPureSample && (
           <Pressable
-            onPress={clearAllData}
+            onPress={() => setConfirmClearSample(true)}
             style={({ pressed }) => [
               styles.sampleHintWrap,
               { opacity: pressed ? 0.75 : 1 },
@@ -377,6 +379,24 @@ export function JarsScreen({
         palette={palette}
         lang={lang}
         onClose={() => setSkySheetOpen(false)}
+      />
+
+      <ConfirmModal
+        visible={confirmClearSample}
+        palette={palette}
+        title={lang === 'en' ? 'Clear sample jars?' : '清空示例存钱罐？'}
+        message={
+          lang === 'en'
+            ? 'This removes the 3 sample jars so you can start your own clean savings journal.'
+            : '将清空这几只示例存钱罐，方便你从零开始记录自己的第一笔攒钱。'
+        }
+        confirmLabel={lang === 'en' ? 'Start fresh' : '清空并开始'}
+        cancelLabel={lang === 'en' ? 'Keep looking' : '先逛逛'}
+        onCancel={() => setConfirmClearSample(false)}
+        onConfirm={() => {
+          setConfirmClearSample(false);
+          clearAllData();
+        }}
       />
     </View>
   );

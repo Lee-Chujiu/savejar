@@ -113,26 +113,30 @@ export function JarFormModal({
   const handleSave = () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('先给这只存钱罐起个名字吧');
+      setError(isEn ? 'Please name your savings jar' : '先给这只存钱罐起个名字吧');
       return;
     }
     const target = Number(targetAmountText.replace(/,/g, ''));
     if (!Number.isFinite(target) || target <= 0) {
-      setError('目标金额需要大于 0');
+      setError(isEn ? 'Target amount must be greater than 0' : '目标金额需要大于 0');
       return;
     }
     let initialAmount: number | undefined;
     if (!editingJar && initialAmountText.trim()) {
       const parsedInitial = Number(initialAmountText.replace(/,/g, ''));
       if (!Number.isFinite(parsedInitial) || parsedInitial < 0) {
-        setError('初始存入金额格式不对');
+        setError(isEn ? 'Invalid starting balance' : '初始存入金额格式不对');
         return;
       }
       if (parsedInitial > 0) initialAmount = parsedInitial;
     }
     const trimmedDate = targetDate.trim();
     if (trimmedDate && !isValidDateString(trimmedDate)) {
-      setError('日期格式应为 YYYY-MM-DD（如 2027-06-30）');
+      setError(
+        isEn
+          ? 'Date must be YYYY-MM-DD (e.g. 2027-06-30)'
+          : '日期格式应为 YYYY-MM-DD（如 2027-06-30）'
+      );
       return;
     }
 

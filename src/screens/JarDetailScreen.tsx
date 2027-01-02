@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { EntryType, SavingsJar } from '../types/savings';
+import type { EntryType, SavingsEntry, SavingsJar } from '../types/savings';
 import { useSavings } from '../store/SavingsContext';
 import { formatFriendlyDate, formatMoney } from '../domain/format';
 import { GAP, getFontFamily } from '../theme/tokens';
@@ -27,6 +27,7 @@ interface JarDetailScreenProps {
   onBack: () => void;
   onEditJar: (jar: SavingsJar) => void;
   onOpenEntry: (jarId: string, type: EntryType) => void;
+  onEditEntry: (entry: SavingsEntry) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
@@ -35,6 +36,7 @@ export function JarDetailScreen({
   onBack,
   onEditJar,
   onOpenEntry,
+  onEditEntry,
   onToast,
 }: JarDetailScreenProps) {
   const {
@@ -62,12 +64,18 @@ export function JarDetailScreen({
   }, [state.entries, jarId]);
 
   if (!summary) {
+    const isEn = state.settings.language === 'en';
     return (
       <View style={[styles.notFound, { backgroundColor: palette.bg }]}>
         <Text style={[styles.notFoundText, { color: palette.text2 }]}>
-          这只罐子找不到了
+          {isEn ? 'Jar not found' : '这只罐子找不到了'}
         </Text>
-        <InkBtn label="回到桌面" palette={palette} primary onPress={onBack} />
+        <InkBtn
+          label={isEn ? 'Back to desk' : '回到桌面'}
+          palette={palette}
+          primary
+          onPress={onBack}
+        />
       </View>
     );
   }
@@ -117,7 +125,13 @@ export function JarDetailScreen({
             onPress={() => {
               toggleArchiveJar(jar.id);
               onToast(
-                jar.status === 'archived' ? '又摆回桌面了' : '先收进抽屉了',
+                isEn
+                  ? jar.status === 'archived'
+                    ? 'Restored to desk'
+                    : 'Tucked away in archive'
+                  : jar.status === 'archived'
+                    ? '又摆回桌面了'
+                    : '先收进抽屉了',
                 'info'
               );
             }}
@@ -400,7 +414,13 @@ export function JarDetailScreen({
             const isDeposit = entry.type === 'deposit';
             return (
               <View key={entry.id}>
-                <View style={styles.entryRow}>
+                <Pressable
+                  onPress={() => onEditEntry(entry)}
+                  style={({ pressed }) => [
+                    styles.entryRow,
+                    { opacity: pressed ? 0.72 : 1 },
+                  ]}
+                >
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.entryNote, { color: palette.text }]}>
                       {entry.note ||
@@ -432,9 +452,26 @@ export function JarDetailScreen({
                     )}
                   </Text>
                   <Pressable
-                    onPress={() => setDeletingEntryId(entry.id)}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      onEditEntry(entry);
+                    }}
                     hitSlop={8}
                     style={{ paddingLeft: 8 }}
+                  >
+                    <Ionicons
+                      name="create-outline"
+                      size={15}
+                      color={palette.text2}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      setDeletingEntryId(entry.id);
+                    }}
+                    hitSlop={8}
+                    style={{ paddingLeft: 6 }}
                   >
                     <Ionicons
                       name="trash-outline"
@@ -442,7 +479,7 @@ export function JarDetailScreen({
                       color={palette.text3}
                     />
                   </Pressable>
-                </View>
+                </Pressable>
                 {idx < jarEntries.length - 1 && (
                   <InkHair color={palette.line} seed={idx + 1} />
                 )}
@@ -455,15 +492,23 @@ export function JarDetailScreen({
       <ConfirmModal
         visible={confirmDeleteJar}
         palette={palette}
-        title="删掉这只罐子？"
-        message={`「${jar.name}」和里面的 ${jarEntries.length} 笔记录都会一起清掉，删了就没法找回来了。`}
-        confirmLabel="删掉"
+        title={isEn ? 'Delete this jar?' : '删掉这只罐子？'}
+        message={
+          isEn
+            ? `"${jar.name}" and its ${jarEntries.length} entries will be permanently removed.`
+            : `「${jar.name}」和里面的 ${jarEntries.length} 笔记录都会一起清掉，删了就没法找回来了。`
+        }
+        confirmLabel={isEn ? 'Delete' : '删掉'}
+        cancelLabel={isEn ? 'Cancel' : '再想想'}
         destructive
         onCancel={() => setConfirmDeleteJar(false)}
         onConfirm={() => {
           setConfirmDeleteJar(false);
           deleteJar(jar.id);
-          onToast(`已删掉「${jar.name}」`, 'info');
+          onToast(
+            isEn ? `Deleted "${jar.name}"` : `已删掉「${jar.name}」`,
+            'info'
+          );
           onBack();
         }}
       />
@@ -471,15 +516,20 @@ export function JarDetailScreen({
       <ConfirmModal
         visible={Boolean(deletingEntryId)}
         palette={palette}
-        title="抹掉这笔记录？"
-        message="删掉之后，罐子里的余额会自动重新算好。"
-        confirmLabel="删掉"
+        title={isEn ? 'Remove this entry?' : '抹掉这笔记录？'}
+        message={
+          isEn
+            ? 'The jar balance will automatically recalculate.'
+            : '删掉之后，罐子里的余额会自动重新算好。'
+        }
+        confirmLabel={isEn ? 'Delete' : '删掉'}
+        cancelLabel={isEn ? 'Cancel' : '再想想'}
         destructive
         onCancel={() => setDeletingEntryId(null)}
         onConfirm={() => {
           if (deletingEntryId) {
             deleteEntry(deletingEntryId);
-            onToast('已抹掉这笔记录', 'info');
+            onToast(isEn ? 'Entry removed' : '已抹掉这笔记录', 'info');
           }
           setDeletingEntryId(null);
         }}

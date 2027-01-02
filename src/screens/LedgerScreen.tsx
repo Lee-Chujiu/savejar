@@ -25,10 +25,15 @@ import {
 
 interface LedgerScreenProps {
   onAddEntry: () => void;
+  onEditEntry: (entry: SavingsEntry) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
+export function LedgerScreen({
+  onAddEntry,
+  onEditEntry,
+  onToast,
+}: LedgerScreenProps) {
   const { state, palette, deleteEntry } = useSavings();
   const [typeFilter, setTypeFilter] = useState<'all' | EntryType>('all');
   const [jarFilter, setJarFilter] = useState<string>('all');
@@ -209,7 +214,13 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
               const isDeposit = entry.type === 'deposit';
               return (
                 <View key={entry.id}>
-                  <View style={styles.row}>
+                  <Pressable
+                    onPress={() => onEditEntry(entry)}
+                    style={({ pressed }) => [
+                      styles.row,
+                      { opacity: pressed ? 0.72 : 1 },
+                    ]}
+                  >
                     <InkGlyphDisc
                       glyph={jar?.icon ?? (lang === 'en' ? 'J' : '罐')}
                       color={jar?.color ?? palette.sage}
@@ -256,9 +267,28 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
                       )}
                     </Text>
                     <Pressable
-                      onPress={() => setDeletingId(entry.id)}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        onEditEntry(entry);
+                      }}
                       hitSlop={8}
                       style={{ paddingLeft: 6 }}
+                      accessibilityLabel="edit entry"
+                    >
+                      <Ionicons
+                        name="create-outline"
+                        size={15}
+                        color={palette.text2}
+                      />
+                    </Pressable>
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        setDeletingId(entry.id);
+                      }}
+                      hitSlop={8}
+                      style={{ paddingLeft: 4 }}
+                      accessibilityLabel="delete entry"
                     >
                       <Ionicons
                         name="trash-outline"
@@ -266,7 +296,7 @@ export function LedgerScreen({ onAddEntry, onToast }: LedgerScreenProps) {
                         color={palette.text3}
                       />
                     </Pressable>
-                  </View>
+                  </Pressable>
                   {idx < group.items.length - 1 && (
                     <InkHair color={palette.line} seed={idx + 5} />
                   )}

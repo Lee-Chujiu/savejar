@@ -88,10 +88,12 @@ export function getFontFamily(
   role: 'display' | 'body' | 'hand' = 'body'
 ): string | undefined {
   if (Platform.OS !== 'web') {
-    if (role === 'display' || role === 'hand') {
-      return Platform.OS === 'ios' ? 'Georgia' : 'serif';
+    if (lang === 'en') {
+      if (role === 'display') return 'SourceSerif4';
+      if (role === 'hand') return 'Caveat';
+      return 'PlusJakartaSans';
     }
-    return undefined;
+    return 'LXGWWenKai';
   }
 
   if (lang === 'en') {

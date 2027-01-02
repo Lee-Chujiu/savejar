@@ -361,13 +361,19 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           />
         ))}
       </View>
-      <Text style={[styles.hintBox, { color: palette.text2 }]}>{davHint}</Text>
+      <Text style={[styles.hintBox, { color: palette.text2 }]}>
+        {lang === 'en'
+          ? 'Use an app-specific password (e.g. Nextcloud App Password or Jianguoyun 3rd-party password). Stored securely on device.'
+          : davHint}
+      </Text>
 
-      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>服务器地址</Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {lang === 'en' ? 'Server URL' : '服务器地址'}
+      </Text>
       <InkBox
         fill={palette.surface}
         line={palette.pen}
-        strokeWidth={1.2}
+        strokeWidth={1.5}
         radius={12}
         seed={11}
         shiftX={0}
@@ -384,11 +390,13 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         />
       </InkBox>
 
-      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>远程路径</Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {lang === 'en' ? 'Remote backup path' : '远程路径'}
+      </Text>
       <InkBox
         fill={palette.surface}
         line={palette.pen}
-        strokeWidth={1.2}
+        strokeWidth={1.5}
         radius={12}
         seed={12}
         shiftX={0}
@@ -405,11 +413,13 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
         />
       </InkBox>
 
-      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>账号</Text>
+      <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
+        {lang === 'en' ? 'Username / Email' : '账号'}
+      </Text>
       <InkBox
         fill={palette.surface}
         line={palette.pen}
-        strokeWidth={1.2}
+        strokeWidth={1.5}
         radius={12}
         seed={13}
         shiftX={0}
@@ -420,20 +430,20 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           onChangeText={(v) => setDavForm((p) => ({ ...p, username: v }))}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="邮箱或 WebDAV 用户名"
+          placeholder={lang === 'en' ? 'Email or WebDAV username' : '邮箱或 WebDAV 用户名'}
           placeholderTextColor={palette.text3}
           style={[styles.input, { color: palette.text }]}
         />
       </InkBox>
 
       <Text style={[styles.fieldLabel, { color: palette.text2 }]}>
-        应用专用密码
+        {lang === 'en' ? 'App Password' : '应用专用密码'}
       </Text>
       <View style={styles.passwordWrap}>
         <InkBox
           fill={palette.surface}
           line={palette.pen}
-          strokeWidth={1.2}
+          strokeWidth={1.5}
           radius={12}
           seed={14}
           shiftX={0}
@@ -446,7 +456,11 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="第三方应用密码（手机端安全加密存）"
+            placeholder={
+              lang === 'en'
+                ? 'App password (stored encrypted on mobile)'
+                : '第三方应用密码（手机端安全加密存）'
+            }
             placeholderTextColor={palette.text3}
             style={[styles.input, { color: palette.text }]}
           />
@@ -465,7 +479,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
 
       <View style={[styles.btnPair, { marginTop: 14 }]}>
         <InkBtn
-          label="保存配置"
+          label={t.saveConfig}
           palette={palette}
           small
           disabled={busyAction !== null}
@@ -473,7 +487,13 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           style={{ flex: 1 }}
         />
         <InkBtn
-          label={busyAction === 'dav_test' ? '测试中…' : '测试连接'}
+          label={
+            busyAction === 'dav_test'
+              ? lang === 'en'
+                ? 'Testing…'
+                : '测试中…'
+              : t.testConn
+          }
           palette={palette}
           small
           disabled={busyAction !== null}
@@ -483,7 +503,13 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       </View>
       <View style={[styles.btnPair, { marginTop: 10 }]}>
         <InkBtn
-          label={busyAction === 'dav_upload' ? '上传中…' : '上传备份'}
+          label={
+            busyAction === 'dav_upload'
+              ? lang === 'en'
+                ? 'Uploading…'
+                : '上传中…'
+              : t.uploadBackup
+          }
           palette={palette}
           accent
           small
@@ -492,7 +518,13 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           style={{ flex: 1 }}
         />
         <InkBtn
-          label={busyAction === 'dav_download' ? '拉取中…' : '从云端恢复'}
+          label={
+            busyAction === 'dav_download'
+              ? lang === 'en'
+                ? 'Pulling…'
+                : '拉取中…'
+              : t.restoreCloud
+          }
           palette={palette}
           primary
           small
@@ -509,22 +541,24 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       ) : null}
       {webDavConfig.lastSyncedAt ? (
         <Text style={[styles.syncMeta, { color: palette.text3 }]}>
-          上次{webDavConfig.lastSyncDirection === 'download' ? '恢复' : '上传'}：
+          {lang === 'en'
+            ? `Last ${webDavConfig.lastSyncDirection === 'download' ? 'restore' : 'upload'}: `
+            : `上次${webDavConfig.lastSyncDirection === 'download' ? '恢复' : '上传'}：`}
           {new Date(webDavConfig.lastSyncedAt).toLocaleString()}
         </Text>
       ) : null}
 
-      <InkSec title="账本与关于" palette={palette} seed={9} />
+      <InkSec title={t.secAbout} palette={palette} seed={9} />
       <View style={styles.btnPair}>
         <InkBtn
-          label="恢复示例罐子"
+          label={t.loadSample}
           palette={palette}
           small
           onPress={() => setConfirmReset(true)}
           style={{ flex: 1 }}
         />
         <InkBtn
-          label="清空全部数据"
+          label={t.clearAll}
           palette={palette}
           danger
           small
@@ -534,7 +568,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       </View>
 
       <Text style={[styles.aboutText, { color: palette.text3 }]}>
-        SaveJar 攒罐 · MIT 开源 · github.com/Lee-Chujiu/savejar
+        SaveJar · MIT Open Source · github.com/Lee-Chujiu/savejar
       </Text>
 
       {pendingImport && (
@@ -542,7 +576,7 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
           <InkBox
             fill={palette.sheet}
             line={palette.text}
-            strokeWidth={1.8}
+            strokeWidth={2.0}
             radius={18}
             seed={31}
             shiftX={2.5}
@@ -550,28 +584,37 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
             style={{ width: '100%', maxWidth: 360 }}
             contentStyle={styles.importCard}
           >
-            <Text style={[styles.importTitle, { color: palette.text }]}>
-              怎么把这份备份合进来？
+            <Text
+              style={[
+                styles.importTitle,
+                { color: palette.text, fontFamily: displayFont },
+              ]}
+            >
+              {lang === 'en' ? 'How to import this backup?' : '怎么把这份备份合进来？'}
             </Text>
             <Text style={[styles.importMessage, { color: palette.text2 }]}>
-              来源：{pendingImport.source}
-              {'\n'}里面有 {pendingImport.jarCount} 只罐子、
-              {pendingImport.entryCount} 笔账。
+              {lang === 'en'
+                ? `Source: ${pendingImport.source}\nContains ${pendingImport.jarCount} jars and ${pendingImport.entryCount} entries.`
+                : `来源：${pendingImport.source}\n里面有 ${pendingImport.jarCount} 只罐子、${pendingImport.entryCount} 笔账。`}
             </Text>
             <InkBtn
-              label="智能合并（保留现有并补全）"
+              label={
+                lang === 'en'
+                  ? 'Smart merge (keep existing + add missing)'
+                  : '智能合并（保留现有并补全）'
+              }
               palette={palette}
               accent
               onPress={() => void applyPendingImport('merge')}
             />
             <InkBtn
-              label="完全覆盖恢复"
+              label={lang === 'en' ? 'Replace all local data' : '完全覆盖恢复'}
               palette={palette}
               danger
               onPress={() => void applyPendingImport('replace')}
             />
             <InkBtn
-              label="先不导了"
+              label={lang === 'en' ? 'Cancel' : '先不导了'}
               palette={palette}
               onPress={() => setPendingImport(null)}
             />
@@ -582,29 +625,39 @@ export function SettingsScreen({ onToast }: SettingsScreenProps) {
       <ConfirmModal
         visible={confirmReset}
         palette={palette}
-        title="换回示例罐子？"
-        message="这会用 3 只示例存钱罐替换现在的账本，建议先导出备份。"
-        confirmLabel="换回示例"
+        title={lang === 'en' ? 'Load sample jars?' : '换回示例罐子？'}
+        message={
+          lang === 'en'
+            ? 'This replaces current data with 3 sample jars. Export a backup first if needed.'
+            : '这会用 3 只示例存钱罐替换现在的账本，建议先导出备份。'
+        }
+        confirmLabel={lang === 'en' ? 'Load samples' : '换回示例'}
+        cancelLabel={lang === 'en' ? 'Cancel' : '再想想'}
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           setConfirmReset(false);
           resetToSampleData();
-          onToast('已载入示例罐子', 'info');
+          onToast(lang === 'en' ? 'Sample jars loaded' : '已载入示例罐子', 'info');
         }}
       />
 
       <ConfirmModal
         visible={confirmClear}
         palette={palette}
-        title="清空全部数据？"
-        message="所有存钱罐和存取记录都会清空，且没法撤销。"
-        confirmLabel="确认清空"
+        title={lang === 'en' ? 'Clear all data?' : '清空全部数据？'}
+        message={
+          lang === 'en'
+            ? 'All jars and entries will be permanently deleted and cannot be undone.'
+            : '所有存钱罐和存取记录都会清空，且没法撤销。'
+        }
+        confirmLabel={lang === 'en' ? 'Clear all' : '确认清空'}
+        cancelLabel={lang === 'en' ? 'Cancel' : '再想想'}
         destructive
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
           setConfirmClear(false);
           clearAllData();
-          onToast('已清空本机账本', 'info');
+          onToast(lang === 'en' ? 'All local data cleared' : '已清空本机账本', 'info');
         }}
       />
     </ScrollView>
