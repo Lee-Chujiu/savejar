@@ -1,6 +1,7 @@
 {
   "name": "savejar",
   "version": "1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "main": "index.ts",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

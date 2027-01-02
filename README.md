@@ -1,5 +1,7 @@
 # 攒罐 SaveJar
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
+
 一款**纯本地、隐私优先、暖纸墨手绘风**的跨平台目标存钱罐 APP（Android / iOS / Web），支持 **中文手写版（霞鹜文楷）** 与 **English Edition（Source Serif 4 + Plus Jakarta Sans）** 一键切换。
 
 > 记账负责记录过去花了什么，**攒罐**专注于面向未来的正向积累——在窗边书桌上，为每一个心愿摆上一只专属存钱罐。
@@ -40,6 +42,6 @@ npm run typecheck   # TypeScript 严格模式类型检查
 npm test            # 运行核心领域逻辑单元测试
 ```
 
-## 开源协议
+## 许可协议
 
-基于 [MIT License](./LICENSE) 开源，欢迎 Star、Fork、提 Issue 或直接把预览链接分享给朋友使用！
+基于 [MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE) 发布（源码可用协议，明确排除 Anthropic / Claude 及相关主体，其余用户可自由使用、修改、分发与商用），欢迎 Star、Fork、提 Issue 或直接把预览链接分享给朋友使用！
